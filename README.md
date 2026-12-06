@@ -30,6 +30,10 @@ does the same for twelve countries grouped by continent. Each page is one state,
 country, with a short note and ten recipes in short home-kitchen form — a signature dish, a snack,
 a sweet, a bread — each with its own ingredients and method.
 
+Each page opens with an index of its ten recipes, linked to anchors on the sections below
+(`#/india/goa~dish-pork-vindalho`), so a ten-recipe page never has to be scrolled blind; coming back
+from a recipe lands on the dish that was open, and a page reopens where it was left.
+
 Pages turn like a book: the previous/next links at the foot, the page number to jump back to the
 contents, or the left and right arrow keys. Both books share one renderer in `js/app.js`, so the
 data is all that differs.

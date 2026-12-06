@@ -22,6 +22,10 @@
   var BASE_TITLE = document.title;
 
   var state = { mode: 'skeleton', step: 0, justCooked: null, meal: 'all', drink: 'all', diet: 'all', servings: {}, cookHref: null };
+
+  /* where each book page was left, so coming back from a recipe keeps the place */
+  var bookScroll = {};
+  var lastBookHash = null;
   var timerState = null;
   var keyHandler = null;
   var savedTimer = null;
@@ -1974,7 +1978,7 @@
   }
 
   function recipePageHTML(item, href) {
-    return '<section class="recipe">' +
+    return '<section class="recipe"' + (item.slug ? ' id="dish-' + item.slug + '"' : '') + '>' +
         '<div class="recipe-top"><h2>' +
           (href ? '<a class="recipe-link" href="' + href + '">' + esc(item.name) + '</a>' : esc(item.name)) +
         '</h2>' +
@@ -2031,7 +2035,25 @@
     wireTopBar();
   }
 
-  function renderBookPage(book, id) {
+  /* a dish on a book page: #/india/goa~dish-pork-vindalho */
+  function bookPageAnchorHref(bookKey, pageId, slug) {
+    return '#/' + bookKey + '/' + pageId + '~dish-' + slug;
+  }
+
+  function pageIndexHTML(book, page) {
+    return '<nav class="page-index" aria-label="Recipes on this page">' +
+        '<p class="page-index-title">On this page <span>' + page.dishes.length + ' recipes</span></p>' +
+        '<ol class="page-index-list">' + page.dishes.map(function (dish, i) {
+          return '<li><a href="' + bookPageAnchorHref(book.key, page.id, dish.slug) + '">' +
+              '<span class="page-index-num">' + (i + 1) + '</span>' +
+              '<span class="page-index-name">' + esc(dish.name) + '</span>' +
+              '<span class="page-index-kind">' + esc(dish.kind) + '</span>' +
+            '</a></li>';
+        }).join('') + '</ol>' +
+      '</nav>';
+  }
+
+  function renderBookPage(book, id, anchor) {
     var index = bookIndexOf(book, id);
     if (index < 0) { location.hash = '#/' + book.key; return; }
 
@@ -2052,6 +2074,7 @@
             '<h1>' + (book.flag ? book.flag(item) + ' ' : '') + esc(book.title(item)) + '</h1>' +
             '<p class="book-note">' + book.note(item) + '</p>' +
           '</header>' +
+          pageIndexHTML(book, item) +
           item.dishes.map(function (dish) {
             return recipePageHTML(dish, bookRecipeHref(book.key, item.id, dish.slug));
           }).join('') +
@@ -2068,6 +2091,14 @@
       '</div>';
 
     wireTopBar();
+
+    /* the reader's place: an anchored link from the index or a recipe page
+       lands on that dish, otherwise the page reopens where it was left */
+    var pageHref = base + '/' + item.id;
+    var target = anchor ? document.getElementById(anchor) : null;
+    if (target) window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - 84);
+    else window.scrollTo(0, bookScroll[pageHref] || 0);
+    lastBookHash = pageHref;
 
     keyHandler = function (event) {
       if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
@@ -2248,7 +2279,7 @@
       topBar(bookKey) +
       '<div class="site">' +
         '<nav class="crumbs">' +
-          '<a class="back" href="' + base + '">&larr; ' + esc(ref.book.title(ref.page)) + '</a>' +
+          '<a class="back" href="' + bookPageAnchorHref(bookKey, ref.page.id, dish.slug) + '">&larr; ' + esc(ref.book.title(ref.page)) + '</a>' +
           '<span>' + esc(ref.book.group(ref.page)) + '</span>' +
         '</nav>' +
         '<article class="book-page book-page--single">' +
@@ -2414,6 +2445,11 @@
       keyHandler = null;
     }
 
+    if (lastBookHash) {
+      bookScroll[lastBookHash] = window.scrollY;
+      lastBookHash = null;
+    }
+
     var hash = location.hash.replace(/^#\/?/, '');
     var parts = hash.split('/').filter(Boolean);
 
@@ -2449,8 +2485,9 @@
 
     if (parts[0] === 'india' || parts[0] === 'world') {
       var book = BOOKS[parts[0]];
-      if (parts[1] && parts[2]) renderBookRecipe(parts[0], parts[1], parts[2]);
-      else if (parts[1]) renderBookPage(book, parts[1]);
+      var pageSegment = (parts[1] || '').split('~');
+      if (pageSegment[0] && parts[2]) renderBookRecipe(parts[0], pageSegment[0], parts[2]);
+      else if (pageSegment[0]) renderBookPage(book, pageSegment[0], pageSegment[1] || null);
       else renderBookContents(book);
       return;
     }
