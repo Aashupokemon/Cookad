@@ -1039,8 +1039,24 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 
 .drinktabs { display: flex; gap: 6px; margin: 0 0 16px; }
 .drinktabs[hidden] { display: none; }
-/* drink sub-tabs and the builder's base picks are the same pill */
+.diettabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 16px;
+}
+.diettabs[hidden] { display: none; }
+.diettabs-label {
+  font-size: 11px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 2px;
+}
+/* drink sub-tabs, the veg toggle and the builder's base picks are the same pill */
 .drinktab,
+.diettab,
 .pickbtn {
   padding: 8px 14px;
   border-radius: 999px;
@@ -1052,6 +1068,7 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   cursor: pointer;
 }
 .drinktab.is-on { background: var(--tomato-soft); border-color: transparent; color: var(--tomato); }
+.diettab.is-on { background: var(--herb-soft); border-color: transparent; color: var(--herb); }
 
 .grid-empty {
   grid-column: 1 / -1;
@@ -1261,7 +1278,7 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   .mealtab { flex: 0 0 auto; padding: 8px 13px; font-size: 12.5px; }
   .mealtab--create { margin-left: 0; }
   .builder-form { padding: 18px; }
-  .pickbtn, .drinktab { min-height: 40px; }
+  .pickbtn, .drinktab, .diettab { min-height: 40px; }
   .game-chip, .game-step { min-height: 44px; }
   .result { padding: 24px 20px; }
 }

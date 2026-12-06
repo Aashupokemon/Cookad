@@ -11,7 +11,8 @@ live in `localStorage`.
 ## What's inside
 
 - **Curated dishes** — twelve recipes from around the world with meal tabs (breakfast, lunch,
-  dinner, drinks) and a drinks sub-tab.
+  dinner, drinks) and a drinks sub-tab, plus a Show / Veg / Non-veg toggle that filters the grid
+  (dishes are tagged `diet: 'veg' | 'nonveg'` in `js/data.js`; eggs count as vegetarian).
 - **Cuisine builder** (`#/create`) — pick a base, a flavour direction and a texture, save it, and
   it appears as your own card in the browse view and the "Yours" tab (`#/mine`).
 - **Shop the ingredients** — a recall-and-precision scoring game: find the real ingredients in the

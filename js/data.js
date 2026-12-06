@@ -4,6 +4,7 @@
 window.DISHES = [
   {
     id: 'mapo-tofu',
+    diet: 'nonveg',
     meals: ['dinner'],
     dish: 'Mapo Tofu',
     local: '麻婆豆腐',
@@ -52,6 +53,7 @@ window.DISHES = [
 
   {
     id: 'pad-thai',
+    diet: 'nonveg',
     meals: ['lunch', 'dinner'],
     dish: 'Pad Thai',
     local: 'ผัดไทย',
@@ -100,6 +102,7 @@ window.DISHES = [
 
   {
     id: 'shakshuka',
+    diet: 'veg',
     meals: ['breakfast', 'brunch'],
     dish: 'Shakshuka',
     local: 'شكشوكة',
@@ -148,6 +151,7 @@ window.DISHES = [
 
   {
     id: 'butter-chicken',
+    diet: 'nonveg',
     meals: ['dinner'],
     dish: 'Butter Chicken',
     local: 'मुर्ग़ मखनी',
@@ -197,6 +201,7 @@ window.DISHES = [
 
   {
     id: 'tacos-al-pastor',
+    diet: 'nonveg',
     meals: ['lunch', 'dinner'],
     dish: 'Tacos al Pastor',
     local: 'Tacos al pastor',
@@ -246,6 +251,7 @@ window.DISHES = [
 
   {
     id: 'cacio-e-pepe',
+    diet: 'veg',
     meals: ['lunch', 'dinner'],
     dish: 'Cacio e Pepe',
     local: 'Cacio e pepe',
@@ -288,6 +294,7 @@ window.DISHES = [
 
   {
     id: 'bibimbap',
+    diet: 'nonveg',
     meals: ['lunch', 'dinner'],
     dish: 'Bibimbap',
     local: '비빔밥',
@@ -337,6 +344,7 @@ window.DISHES = [
 
   {
     id: 'jollof-rice',
+    diet: 'nonveg',
     meals: ['lunch', 'dinner'],
     dish: 'Jollof Rice',
     local: 'Jollof rice',
@@ -386,6 +394,7 @@ window.DISHES = [
 
   {
     id: 'congee',
+    diet: 'veg',
     dish: 'Congee',
     local: '粥',
     translit: 'zhōu',
@@ -432,6 +441,7 @@ window.DISHES = [
 
   {
     id: 'elote',
+    diet: 'veg',
     dish: 'Elote',
     local: 'Elote',
     translit: 'eh-LOH-teh',
@@ -478,6 +488,7 @@ window.DISHES = [
 
   {
     id: 'masala-chai',
+    diet: 'veg',
     dish: 'Masala Chai',
     local: 'मसाला चाय',
     translit: 'ma-saa-la chai',
@@ -524,6 +535,7 @@ window.DISHES = [
 
   {
     id: 'horchata',
+    diet: 'veg',
     dish: 'Horchata',
     local: 'Agua de horchata',
     translit: 'or-CHA-ta',

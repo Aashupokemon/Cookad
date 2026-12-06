@@ -21,7 +21,7 @@
   var COOK_KEY = 'cookad.cook.v1';
   var BASE_TITLE = document.title;
 
-  var state = { mode: 'skeleton', step: 0, justCooked: null, meal: 'all', drink: 'all', servings: {} };
+  var state = { mode: 'skeleton', step: 0, justCooked: null, meal: 'all', drink: 'all', diet: 'all', servings: {} };
   var timerState = null;
   var keyHandler = null;
   var savedTimer = null;
@@ -300,13 +300,14 @@
     return DISHES.filter(function (dish) {
       if (meal !== 'all' && (dish.meals || []).indexOf(meal) < 0) return false;
       if (meal === 'drinks' && drink !== 'all' && dish.drink !== drink) return false;
+      if (state.diet !== 'all' && (dish.diet || 'nonveg') !== state.diet) return false;
       return true;
     });
   }
 
-  function gridHTML(list) {
+  function gridHTML(list, emptyText) {
     if (!list.length) {
-      return '<p class="grid-empty">Nothing here yet. <a class="inline-link" href="#/create">Design your own</a> and it shows up in the grid.</p>';
+      return '<p class="grid-empty">' + (emptyText || 'Nothing here yet. <a class="inline-link" href="#/create">Design your own</a> and it shows up in the grid.') + '</p>';
     }
     return list.map(cardHTML).join('');
   }
@@ -339,9 +340,28 @@
   /* saved cuisines sit at the top of All, and alone under Yours */
   function browseGridHTML() {
     if (state.meal === 'mine') return mineGridHTML();
-    var cards = gridHTML(dishesFor(state.meal, state.drink));
+    var empty = state.diet === 'all' ? null
+      : 'No ' + (state.diet === 'veg' ? 'vegetarian' : 'non-vegetarian') +
+        ' dishes in this tab. <a class="inline-link" href="#/create">Design your own</a> or change the filter.';
+    var cards = gridHTML(dishesFor(state.meal, state.drink), empty);
     if (state.meal !== 'all') return cards;
     return readMine().map(mineCardHTML).join('') + cards;
+  }
+
+  var DIET_TABS = [
+    { id: 'all', label: 'All' },
+    { id: 'veg', label: 'Veg' },
+    { id: 'nonveg', label: 'Non-veg' }
+  ];
+
+  function dietTabsHTML() {
+    return '<div class="diettabs" id="dietTabs" role="group" aria-label="Veg or non-veg">' +
+        '<span class="diettabs-label">Show</span>' +
+        DIET_TABS.map(function (tab) {
+          var on = state.diet === tab.id;
+          return '<button class="diettab' + (on ? ' is-on' : '') + '" type="button" data-diet="' + tab.id + '" aria-pressed="' + on + '">' + tab.label + '</button>';
+        }).join('') +
+      '</div>';
   }
 
   function mealTabsHTML() {
@@ -382,6 +402,7 @@
           '<a class="pill pill--link" href="#/create">Design a cuisine &rarr;</a>' +
         '</div>' +
         mealTabsHTML() +
+        dietTabsHTML() +
         '<section class="grid" id="dishGrid" aria-label="Dishes">' + browseGridHTML() + '</section>' +
         '<p class="page-foot">No accounts, no backend. Your taste settings stay in this browser.</p>' +
       '</div>';
@@ -393,10 +414,23 @@
   function wireBrowse() {
     var grid = document.getElementById('dishGrid');
     var drinkTabs = document.getElementById('drinkTabs');
+    var dietTabs = document.getElementById('dietTabs');
 
     function repaint() {
       grid.innerHTML = browseGridHTML();
     }
+
+    app.querySelectorAll('[data-diet]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        state.diet = button.getAttribute('data-diet');
+        app.querySelectorAll('[data-diet]').forEach(function (other) {
+          var on = other === button;
+          other.classList.toggle('is-on', on);
+          other.setAttribute('aria-pressed', String(on));
+        });
+        repaint();
+      });
+    });
 
     app.querySelectorAll('[data-meal]').forEach(function (button) {
       button.addEventListener('click', function () {
@@ -408,6 +442,7 @@
           other.setAttribute('aria-pressed', String(on));
         });
         drinkTabs.hidden = state.meal !== 'drinks';
+        if (dietTabs) dietTabs.hidden = state.meal === 'mine';
         repaint();
       });
     });
