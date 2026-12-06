@@ -34,6 +34,25 @@ Pages turn like a book: the previous/next links at the foot, the page number to 
 contents, or the left and right arrow keys. Both books share one renderer in `js/app.js`, so the
 data is all that differs.
 
+### Every book recipe has its own address
+
+Each of the 480 book recipes is also a page of its own — `#/india/goa/pork-vindalho`,
+`#/world/italy/carbonara` — reachable from the recipe's title or its "Open this recipe" link on
+the ten-recipe page. That page has the servings stepper and scales the ingredients, then hands off
+to cook mode at `#/cook/india/goa/pork-vindalho`, which is the same step-by-step screen, wake lock
+and timer the twelve curated dishes use. Previous/next on a book page walks the recipes within that
+page, and the arrows on the recipe page walk the same list.
+
+Book ingredients are authored as free text (`'600 g lamb shoulder, on the bone'`, `'1/2 cup curd'`,
+`'Salt'`). At startup each line is split once into an amount and an item by `parseIngredientLine`
+in `js/app.js`: a leading number, fraction, range or word number, plus a unit from a fixed list
+(g, kg, ml, cup, tbsp, tsp, tin, clove, slice, handful, pinch, and so on) becomes the amount; the
+rest is the item. Lines with no amount keep an empty amount and are never scaled. That single
+split is what gives the books scaling and a cook mode without rewriting the data.
+
+Steps stay prose. Where a step names a duration (`simmer for an hour`, `steam for eight minutes`),
+`stepTimer` reads it and the step gets a timer in cook mode; 221 of the 1440 steps carry one.
+
 The India data lives in `js/india.js` as `window.INDIA_STATES` (two curated recipes per state) and
 `js/india-extra.js` as `window.INDIA_EXTRA` (eight more per state, merged in at startup). The world
 data is `js/world.js` as `window.WORLD_COUNTRIES`. Adding a state, a country or a recipe is just
@@ -59,6 +78,7 @@ js/data.js        the twelve curated dishes (window.DISHES)
 js/india.js       the India book: 36 pages, two curated recipes each (window.INDIA_STATES)
 js/india-extra.js eight more recipes for every Indian page (window.INDIA_EXTRA)
 js/world.js       the world book: 12 countries, ten dishes each (window.WORLD_COUNTRIES)
-js/app.js         routing, browse, builder, game, cook mode and both books
+js/app.js         routing, browse, builder, game, cook mode, both books and the
+                  ingredient/step parsing that makes book recipes cookable
 assets/img/       dish photos
 ```

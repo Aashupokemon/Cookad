@@ -21,7 +21,7 @@
   var COOK_KEY = 'cookad.cook.v1';
   var BASE_TITLE = document.title;
 
-  var state = { mode: 'skeleton', step: 0, justCooked: null, meal: 'all', drink: 'all', diet: 'all', servings: {} };
+  var state = { mode: 'skeleton', step: 0, justCooked: null, meal: 'all', drink: 'all', diet: 'all', servings: {}, cookHref: null };
   var timerState = null;
   var keyHandler = null;
   var savedTimer = null;
@@ -483,15 +483,28 @@
     return whole ? whole + ' ' + best[1] : best[1];
   }
 
-  /* “400 g” -> “600 g”; “to taste” is left alone */
+  /* “400 g” -> “600 g”, “1/2 cup” -> “¾ cup”, “2–3” -> “3–4½”;
+     “to taste” and other amountless lines are left alone */
   function scaleQty(q, factor) {
     if (factor === 1) return q;
-    var m = /^(\d+(?:[.,]\d+)?)?\s*(?:(\d+)\/(\d+)|([½⅓⅔¼¾⅛⅜⅝⅞]))?\s*([\s\S]*)$/.exec(q);
-    if (!m || (!m[1] && !m[2] && !m[4])) return q;
-    var amount = (m[1] ? parseFloat(m[1].replace(',', '.')) : 0) +
-      (m[2] ? Number(m[2]) / Number(m[3]) : 0) +
-      (m[4] ? FRACTIONS_IN[m[4]] : 0);
-    var rest = m[5] || '';
+
+    var range = /^(\d+(?:[.,]\d+)?)\s*[-–]\s*(\d+(?:[.,]\d+)?)([\s\S]*)$/.exec(q);
+    if (range) {
+      return scaleQty(range[1], factor) + '–' + scaleQty(range[2], factor) + range[3];
+    }
+
+    var m = /^(?:(\d+)\s+(\d+)\s*\/\s*(\d+)|(\d+)\s+([½⅓⅔¼¾⅛⅜⅝⅞])|(\d+)\s*\/\s*(\d+)|(\d+(?:[.,]\d+)?)|([½⅓⅔¼¾⅛⅜⅝⅞]))\s*([\s\S]*)$/.exec(q);
+    if (!m) return q;
+
+    var amount = 0;
+    if (m[1]) amount = Number(m[1]) + Number(m[2]) / Number(m[3]);
+    else if (m[4]) amount = Number(m[4]) + FRACTIONS_IN[m[5]];
+    else if (m[6]) amount = Number(m[6]) / Number(m[7]);
+    else if (m[8]) amount = parseFloat(m[8].replace(',', '.'));
+    else if (m[9]) amount = FRACTIONS_IN[m[9]];
+    if (!amount || isNaN(amount)) return q;
+
+    var rest = m[10] || '';
     var scaled = formatAmount(amount * factor);
     if (scaled === '1') rest = rest.replace(/^cloves\b/, 'clove').replace(/^slices\b/, 'slice');
     return scaled + (rest ? ' ' + rest : '');
@@ -982,11 +995,11 @@
       '</div>';
   }
 
-  function renderCook(id) {
+  function renderCook(dish) {
     stopTimer();
-    var dish = byId(id);
     var steps = dish.skeleton.steps;
-    if (!steps || !steps.length) { location.hash = '#/dish/' + id; return; }
+    state.cookHref = dish.href || ('#/dish/' + dish.id);
+    if (!steps || !steps.length) { location.hash = state.cookHref; return; }
 
     if (state.step < 0) state.step = 0;
     if (state.step > steps.length - 1) state.step = steps.length - 1;
@@ -1037,14 +1050,14 @@
 
     document.getElementById('cookExit').addEventListener('click', exitCook);
     document.getElementById('prevStep').addEventListener('click', function () {
-      if (state.step > 0) { state.step -= 1; renderCook(id); }
+      if (state.step > 0) { state.step -= 1; renderCook(dish); }
     });
 
     var next = document.getElementById('nextStep');
     if (next) {
       next.addEventListener('click', function () {
         state.step += 1;
-        renderCook(id);
+        renderCook(dish);
       });
     }
 
@@ -1054,7 +1067,7 @@
         state.justCooked = dish.id;
         cookSession = null;
         saveCookSession();
-        location.hash = '#/dish/' + dish.id;
+        location.hash = state.cookHref;
       });
     }
 
@@ -1065,16 +1078,14 @@
     keyHandler = function (event) {
       if (event.key === 'Escape') { exitCook(); return; }
       if (event.target && /INPUT|TEXTAREA|BUTTON/.test(event.target.tagName)) return;
-      if (event.key === 'ArrowRight' && !last) { event.preventDefault(); state.step += 1; renderCook(id); }
-      if (event.key === 'ArrowLeft' && state.step > 0) { event.preventDefault(); state.step -= 1; renderCook(id); }
+      if (event.key === 'ArrowRight' && !last) { event.preventDefault(); state.step += 1; renderCook(dish); }
+      if (event.key === 'ArrowLeft' && state.step > 0) { event.preventDefault(); state.step -= 1; renderCook(dish); }
     };
     document.addEventListener('keydown', keyHandler);
   }
 
   function exitCook() {
-    var match = location.hash.match(/^#\/cook\/(.+)$/);
-    if (match) location.hash = '#/dish/' + match[1];
-    else location.hash = '#/';
+    location.hash = state.cookHref || '#/';
   }
 
   /* ---------- paint your recipe ---------- */
@@ -1962,20 +1973,23 @@
     return -1;
   }
 
-  function recipePageHTML(item) {
+  function recipePageHTML(item, href) {
     return '<section class="recipe">' +
-        '<div class="recipe-top"><h2>' + esc(item.name) + '</h2>' +
+        '<div class="recipe-top"><h2>' +
+          (href ? '<a class="recipe-link" href="' + href + '">' + esc(item.name) + '</a>' : esc(item.name)) +
+        '</h2>' +
           '<span class="recipe-kind">' + esc(item.kind) + '</span></div>' +
         (item.local ? '<p class="recipe-local">' + esc(item.local) + '</p>' : '') +
         '<p class="recipe-blurb">' + esc(item.blurb) + '</p>' +
         '<h3 class="tool-label">Ingredients</h3>' +
         '<ul class="recipe-ing">' + item.ingredients.map(function (line) {
-          return '<li>' + esc(line) + '</li>';
+          return '<li>' + esc(ingredientText(line)) + '</li>';
         }).join('') + '</ul>' +
         '<h3 class="tool-label">Method</h3>' +
-        '<ol class="recipe-steps">' + item.steps.map(function (line) {
-          return '<li>' + esc(line) + '</li>';
+        '<ol class="recipe-steps">' + item.steps.map(function (step) {
+          return '<li>' + esc(typeof step === 'string' ? step : step.t) + '</li>';
         }).join('') + '</ol>' +
+        (href ? '<p class="recipe-more"><a class="inline-link" href="' + href + '">Open this recipe &rarr;</a></p>' : '') +
       '</section>';
   }
 
@@ -2038,7 +2052,9 @@
             '<h1>' + (book.flag ? book.flag(item) + ' ' : '') + esc(book.title(item)) + '</h1>' +
             '<p class="book-note">' + book.note(item) + '</p>' +
           '</header>' +
-          item.dishes.map(recipePageHTML).join('') +
+          item.dishes.map(function (dish) {
+            return recipePageHTML(dish, bookRecipeHref(book.key, item.id, dish.slug));
+          }).join('') +
           '<nav class="book-nav" aria-label="Turn the page">' +
             (prev
               ? '<a class="page-turn" href="' + base + '/' + prev.id + '"><small>Previous page</small><span>&larr; ' + esc(book.title(prev)) + '</span></a>'
@@ -2060,6 +2076,227 @@
     };
     document.addEventListener('keydown', keyHandler);
   }
+  /* ---------- book recipes: addresses, ingredients, cooking ---------- */
+
+  var UNIT_WORDS = {
+    g: 1, kg: 1, ml: 1, l: 1, litre: 1, litres: 1, liter: 1, liters: 1,
+    cup: 1, cups: 1, tbsp: 1, tsp: 1, tablespoon: 1, tablespoons: 1, teaspoon: 1, teaspoons: 1,
+    tin: 1, tins: 1, can: 1, cans: 1, clove: 1, cloves: 1, slice: 1, slices: 1,
+    stick: 1, sticks: 1, sprig: 1, sprigs: 1, bunch: 1, bunches: 1, handful: 1, handfuls: 1,
+    pinch: 1, pinches: 1, piece: 1, pieces: 1, portion: 1, portions: 1, sheet: 1, sheets: 1,
+    scoop: 1, scoops: 1, glass: 1, glasses: 1, packet: 1, packets: 1, stalk: 1, stalks: 1,
+    head: 1, heads: 1, pod: 1, pods: 1
+  };
+
+  var WORD_NUMBERS = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
+    eight: 8, nine: 9, ten: 10, twelve: 12, half: 0.5
+  };
+
+  var DURATION_WORDS = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+    fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, ninety: 90,
+    an: 1, a: 1, half: 0.5
+  };
+
+  /* Book recipes are written as free text. Each line is split once into the
+     amount (“1/2 cup”, “600 g”, “2–3”, “a handful”) and the thing itself, so
+     the existing scaling and cook mode have something to work with.
+     “Salt”, “Oil to fry”, “Coriander” keep an empty amount. */
+  function parseIngredientLine(line) {
+    var text = String(line).trim();
+
+    var range = /^(\d+(?:[.,]\d+)?\s*[-\u2013]\s*\d+(?:[.,]\d+)?)\s+(.+)$/.exec(text);
+    if (range) return { q: range[1].replace(/\s*[-\u2013]\s*/, '\u2013'), i: range[2] };
+
+    var num = /^((?:\d+\s*\/\s*\d+)|(?:\d+(?:[.,]\d+)?)|[\u00bd\u2153\u2154\u00bc\u00be\u215b\u215c\u215d\u215e])\s*(.*)$/.exec(text);
+    if (num) {
+      var amount = num[1].replace(/\s+/g, '');
+      var rest = num[2];
+      var unit = /^([a-zA-Z]+)\b\s*(.*)$/.exec(rest);
+      if (unit && UNIT_WORDS[unit[1].toLowerCase()]) return { q: amount + ' ' + unit[1], i: unit[2] };
+      return { q: amount, i: rest };
+    }
+
+    var word = /^(one|two|three|four|five|six|seven|eight|nine|ten|twelve|a|an)\s+(.+)$/i.exec(text);
+    if (word) {
+      var count = WORD_NUMBERS[word[1].toLowerCase()] || 1;
+      var after = word[2];
+      var afterUnit = /^([a-zA-Z]+)\b\s*(.*)$/.exec(after);
+      if (afterUnit && UNIT_WORDS[afterUnit[1].toLowerCase()]) return { q: count + ' ' + afterUnit[1], i: afterUnit[2] };
+      return { q: String(count), i: after };
+    }
+
+    return { q: '', i: text };
+  }
+
+  function ingredientText(part) {
+    if (!part) return '';
+    if (typeof part === 'string') return part;
+    return part.q ? part.q + ' ' + part.i : part.i;
+  }
+
+  /* steps are prose, so the first duration in a step becomes its timer */
+  function stepTimer(text) {
+    var match = /(\d+|one|two|three|four|five|six|seven|eight|nine|ten|fifteen|twenty|thirty|forty|fifty|sixty|ninety|an?|half an?)\s*(?:more\s+)?(minutes?|mins?|hours?|hrs?)/i.exec(text);
+    if (!match) return null;
+    var word = match[1].toLowerCase().replace(/\s+/g, '');
+    var value = /^\d+$/.test(word) ? Number(word) : DURATION_WORDS[word];
+    if (!value) return null;
+    var seconds = Math.round((/^h/i.test(match[2]) ? value * 3600 : value * 60));
+    if (seconds < 30 || seconds > 7200) return null;
+    return seconds;
+  }
+
+  function bookSlug(name) {
+    return String(name).toLowerCase()
+      .replace(/[\u2019']/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function bookRecipeKey(bookKey, pageId, slug) {
+    return 'book:' + bookKey + '/' + pageId + '/' + slug;
+  }
+
+  function bookRecipeHref(bookKey, pageId, slug) {
+    return '#/' + bookKey + '/' + pageId + '/' + slug;
+  }
+
+  function bookCookHref(bookKey, pageId, slug) {
+    return '#/cook/' + bookKey + '/' + pageId + '/' + slug;
+  }
+
+  /* run once: every book recipe gets a slug, a base serving count, split
+     ingredients and steps with a timer where the prose names one */
+  function prepareBook(book) {
+    book.items.forEach(function (page) {
+      page.dishes.forEach(function (dish) {
+        dish.slug = dish.slug || bookSlug(dish.name);
+        dish.serves = dish.serves || 4;
+        dish.ingredients = dish.ingredients.map(function (line) {
+          return typeof line === 'string' ? parseIngredientLine(line) : line;
+        });
+        dish.steps = dish.steps.map(function (step) {
+          return typeof step === 'string' ? { t: step, timer: stepTimer(step) } : step;
+        });
+      });
+    });
+  }
+
+  prepareBook(BOOKS.india);
+  prepareBook(BOOKS.world);
+
+  function findBookRecipe(bookKey, pageId, slug) {
+    var book = BOOKS[bookKey];
+    if (!book) return null;
+    var page = null;
+    for (var i = 0; i < book.items.length; i++) {
+      if (book.items[i].id === pageId) { page = book.items[i]; break; }
+    }
+    if (!page) return null;
+    for (var j = 0; j < page.dishes.length; j++) {
+      if (page.dishes[j].slug === slug) {
+        return { bookKey: bookKey, book: book, page: page, dish: page.dishes[j], index: j };
+      }
+    }
+    return null;
+  }
+
+  /* a book recipe in the shape the servings control and cook mode expect */
+  function cookableOfBookRecipe(ref) {
+    return {
+      id: bookRecipeKey(ref.bookKey, ref.page.id, ref.dish.slug),
+      dish: ref.dish.name,
+      region: ref.book.title(ref.page),
+      serves: ref.dish.serves,
+      skeleton: { ingredients: ref.dish.ingredients, steps: ref.dish.steps },
+      href: bookRecipeHref(ref.bookKey, ref.page.id, ref.dish.slug)
+    };
+  }
+
+  /* the cook route and the timer guard both need the same id for a link */
+  function cookIdFromHref(href) {
+    var parts = String(href).replace(/^#\/cook\//, '').split('/').filter(Boolean);
+    if (parts[0] === 'india' || parts[0] === 'world') {
+      var ref = findBookRecipe(parts[0], parts[1], parts[2]);
+      return ref ? bookRecipeKey(ref.bookKey, ref.page.id, ref.dish.slug) : null;
+    }
+    return parts[0] || null;
+  }
+
+  function cookSessionTitle(dishId) {
+    var dish = byId(dishId);
+    if (dish) return dish.dish;
+    var parts = String(dishId || '').replace(/^book:/, '').split('/');
+    var ref = findBookRecipe(parts[0], parts[1], parts[2]);
+    return ref ? ref.dish.name : 'another dish';
+  }
+
+  function renderBookRecipe(bookKey, pageId, slug) {
+    var ref = findBookRecipe(bookKey, pageId, slug);
+    if (!ref) { location.hash = '#/' + bookKey; return; }
+
+    var dish = ref.dish;
+    var cookable = cookableOfBookRecipe(ref);
+    var prev = ref.page.dishes[ref.index - 1];
+    var next = ref.page.dishes[ref.index + 1];
+    var base = '#/' + bookKey + '/' + ref.page.id;
+    var servings = servingsFor(cookable);
+
+    app.innerHTML =
+      topBar(bookKey) +
+      '<div class="site">' +
+        '<nav class="crumbs">' +
+          '<a class="back" href="' + base + '">&larr; ' + esc(ref.book.title(ref.page)) + '</a>' +
+          '<span>' + esc(ref.book.group(ref.page)) + '</span>' +
+        '</nav>' +
+        '<article class="book-page book-page--single">' +
+          '<header class="recipe-head">' +
+            '<p class="eyebrow">' + esc(ref.page.state || ref.page.country) + ' &middot; ' + esc(dish.kind) + '</p>' +
+            '<h1>' + esc(dish.name) + '</h1>' +
+            (dish.local ? '<p class="local">' + esc(dish.local) + '</p>' : '') +
+            '<p class="blurb">' + esc(dish.blurb) + '</p>' +
+            '<div class="chips"><span class="chip" id="servesChip">Serves ' + servings + '</span>' +
+              '<span class="chip">' + dish.steps.length + ' steps</span></div>' +
+          '</header>' +
+          '<div class="layout">' +
+            '<section>' +
+              '<div class="pane-head"><h2 class="block-title">Ingredients</h2>' + servingsHTML(cookable) + '</div>' +
+              ingredientsHTML(cookable, servings) +
+            '</section>' +
+            '<section>' +
+              '<h2 class="block-title">Method</h2>' +
+              '<ol class="steps">' + dish.steps.map(function (step) {
+                return '<li>' + esc(step.t) + (step.timer ? '<span class="t-tag">' + fmt(step.timer) + ' timer</span>' : '') + '</li>';
+              }).join('') + '</ol>' +
+              '<a class="btn btn--primary btn--wide" href="' + bookCookHref(bookKey, ref.page.id, dish.slug) + '">' + cookLabel(cookable) + '</a>' +
+              '<p class="small-note">Countdowns are read from the method; start one on any step that has a timer.</p>' +
+            '</section>' +
+          '</div>' +
+          '<nav class="book-nav" aria-label="Recipes on this page">' +
+            (prev
+              ? '<a class="page-turn" href="' + bookRecipeHref(bookKey, ref.page.id, prev.slug) + '"><small>Previous recipe</small><span>&larr; ' + esc(prev.name) + '</span></a>'
+              : '<span class="page-turn is-empty" aria-hidden="true"></span>') +
+            '<a class="page-num" href="' + base + '">' + (ref.index + 1) + ' / ' + ref.page.dishes.length + '</a>' +
+            (next
+              ? '<a class="page-turn page-turn--next" href="' + bookRecipeHref(bookKey, ref.page.id, next.slug) + '"><small>Next recipe</small><span>' + esc(next.name) + ' &rarr;</span></a>'
+              : '<span class="page-turn is-empty" aria-hidden="true"></span>') +
+          '</nav>' +
+        '</article>' +
+      '</div>';
+
+    wireServings(cookable);
+    wireTopBar();
+
+    keyHandler = function (event) {
+      if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+      if (event.key === 'ArrowRight' && next) { event.preventDefault(); location.hash = bookRecipeHref(bookKey, ref.page.id, next.slug); }
+      if (event.key === 'ArrowLeft' && prev) { event.preventDefault(); location.hash = bookRecipeHref(bookKey, ref.page.id, prev.slug); }
+    };
+    document.addEventListener('keydown', keyHandler);
+  }
+
   /* ---------- about / vision / contact / feedback ---------- */
 
   function pageShell(active, eyebrow, title, lede, body) {
@@ -2185,9 +2422,21 @@
       return;
     }
 
-    if (parts[0] === 'cook' && byId(parts[1])) {
-      resumeCook(byId(parts[1]));
-      renderCook(parts[1]);
+    if (parts[0] === 'cook') {
+      var cookRef = (parts[1] === 'india' || parts[1] === 'world')
+        ? findBookRecipe(parts[1], parts[2], parts[3]) : null;
+      if (cookRef) {
+        var cookable = cookableOfBookRecipe(cookRef);
+        resumeCook(cookable);
+        renderCook(cookable);
+        return;
+      }
+      if (byId(parts[1])) {
+        resumeCook(byId(parts[1]));
+        renderCook(byId(parts[1]));
+        return;
+      }
+      location.hash = '#/';
       return;
     }
 
@@ -2200,7 +2449,8 @@
 
     if (parts[0] === 'india' || parts[0] === 'world') {
       var book = BOOKS[parts[0]];
-      if (parts[1]) renderBookPage(book, parts[1]);
+      if (parts[1] && parts[2]) renderBookRecipe(parts[0], parts[1], parts[2]);
+      else if (parts[1]) renderBookPage(book, parts[1]);
       else renderBookContents(book);
       return;
     }
@@ -2243,10 +2493,9 @@
   document.addEventListener('click', function (event) {
     var link = event.target && event.target.closest ? event.target.closest('a[href^="#/cook/"]') : null;
     if (!link) return;
-    var id = link.getAttribute('href').replace('#/cook/', '');
-    if (!cookSession || cookSession.dishId === id || !timerPending(cookSession.timer)) return;
-    var other = byId(cookSession.dishId);
-    var message = 'A timer is still running for ' + (other ? other.dish : 'another dish') +
+    var id = cookIdFromHref(link.getAttribute('href'));
+    if (!cookSession || !id || cookSession.dishId === id || !timerPending(cookSession.timer)) return;
+    var message = 'A timer is still running for ' + cookSessionTitle(cookSession.dishId) +
       ' (' + fmt(timerLeft(cookSession.timer)) + ' left). Starting this one drops it.';
     if (!window.confirm(message)) event.preventDefault();
   });
