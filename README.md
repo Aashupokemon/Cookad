@@ -18,17 +18,25 @@ live in `localStorage`.
   pool and avoid the decoys.
 - **Cook-along** — step-by-step brief, servings scaling, and a cook timer with a screen wake lock,
   a tab-title countdown, and an alert when the timer ends while the tab is in the background.
-- **India by state** (`#/india`) — a recipe book with one page per state and union territory.
+- **India by state** (`#/india`) — a recipe book with one page per state and union territory,
+  ten recipes on every page.
+- **The world by country** (`#/world`) — the same book for twelve countries, ten dishes each.
 
-## The India book
+## The books
 
-`#/india` opens the book's contents, grouped by region and listing all 36 pages. Each page is one
-state or union territory and carries its capital, a short note, and two recipes — typically a
-signature dish plus a snack or sweet, with ingredients and method.
+`#/india` opens the India book's contents, grouped by region and listing all 36 pages; `#/world`
+does the same for twelve countries grouped by continent. Each page is one state, union territory or
+country, with a short note and ten recipes in short home-kitchen form — a signature dish, a snack,
+a sweet, a bread — each with its own ingredients and method.
 
 Pages turn like a book: the previous/next links at the foot, the page number to jump back to the
-contents, or the left and right arrow keys. The data lives in `js/india.js` as
-`window.INDIA_STATES`, so adding a state or a recipe is just another object in that array.
+contents, or the left and right arrow keys. Both books share one renderer in `js/app.js`, so the
+data is all that differs.
+
+The India data lives in `js/india.js` as `window.INDIA_STATES` (two curated recipes per state) and
+`js/india-extra.js` as `window.INDIA_EXTRA` (eight more per state, merged in at startup). The world
+data is `js/world.js` as `window.WORLD_COUNTRIES`. Adding a state, a country or a recipe is just
+another object in one of those arrays.
 
 ## Run it locally
 
@@ -47,7 +55,9 @@ browsers, but a local server is closer to how it will be hosted.
 index.html        markup and all screens
 css/styles.css    everything visual, including the India book pages
 js/data.js        the twelve curated dishes (window.DISHES)
-js/india.js       the India book data (window.INDIA_STATES)
-js/app.js         routing, browse, builder, game, cook mode and the India book
+js/india.js       the India book: 36 pages, two curated recipes each (window.INDIA_STATES)
+js/india-extra.js eight more recipes for every Indian page (window.INDIA_EXTRA)
+js/world.js       the world book: 12 countries, ten dishes each (window.WORLD_COUNTRIES)
+js/app.js         routing, browse, builder, game, cook mode and both books
 assets/img/       dish photos
 ```

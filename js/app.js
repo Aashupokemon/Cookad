@@ -5,7 +5,18 @@
   'use strict';
 
   var DISHES = window.DISHES || [];
+  var INDIA_STATES = window.INDIA_STATES || [];
+  var WORLD_COUNTRIES = window.WORLD_COUNTRIES || [];
   var app = document.getElementById('app');
+
+  /* every India page starts with its two curated recipes; the extra eight
+     for each page live in india-extra.js and are merged in here */
+  if (window.INDIA_EXTRA) {
+    INDIA_STATES.forEach(function (entry) {
+      var more = window.INDIA_EXTRA[entry.id];
+      if (more) entry.dishes = entry.dishes.concat(more);
+    });
+  }
   var PREFIX = 'cookad.taste.';
   var COOK_KEY = 'cookad.cook.v1';
   var BASE_TITLE = document.title;
@@ -140,6 +151,7 @@
 
   var MENU_PAGES = [
     { id: 'india', label: 'India, state by state', href: '#/india' },
+    { id: 'world', label: 'The world, country by country', href: '#/world' },
     { id: 'about', label: 'About', href: '#/about' },
     { id: 'vision', label: 'Vision & mission', href: '#/vision' },
     { id: 'contact', label: 'Contact us', href: '#/contact' },
@@ -365,6 +377,7 @@
           '<span class="pill pill--tomato"><b>' + DISHES.length + '</b> dishes</span>' +
           '<span class="pill pill--herb"><b>≤ ' + maxSteps + '</b> steps each</span>' +
           '<a class="pill pill--link" href="#/india">India by state &rarr;</a>' +
+          '<a class="pill pill--link" href="#/world">World by country &rarr;</a>' +
           '<a class="pill pill--link" href="#/play">Cook-along game &rarr;</a>' +
           '<a class="pill pill--link" href="#/create">Design a cuisine &rarr;</a>' +
         '</div>' +
@@ -1869,14 +1882,47 @@
     wireTopBar();
   }
 
-  /* ---------- the India book ---------- */
+  /* ---------- the books: India by state, the world by country ---------- */
 
-  var INDIA_REGIONS = ['North', 'West', 'Central', 'East', 'Northeast', 'South', 'Islands'];
-  var indiaPage = null;
+  var BOOKS = {
+    india: {
+      key: 'india',
+      items: INDIA_STATES,
+      groups: ['North', 'West', 'Central', 'East', 'Northeast', 'South', 'Islands'],
+      title: function (item) { return item.state; },
+      group: function (item) { return item.region + ' India'; },
+      note: function (item) { return esc(item.note) + (item.capital ? ' \u00b7 ' + esc(item.capital) : ''); },
+      flag: null,
+      eyebrow: 'The India book',
+      heading: 'Ten recipes from every state',
+      lede: 'One page for each state and union territory, and ten recipes on it in short home-kitchen form: ' +
+        'the signature dish, the snack, the sweet, the bread. Turn the pages with the arrows at the foot of each ' +
+        'one, with the page number, or with the left and right keys.',
+      crumbLabel: 'India \u00b7 ' + INDIA_STATES.length + ' pages',
+      back: { href: '#/', label: 'All dishes' },
+      foot: 'Ten recipes a page, chosen for what each place is known for \u2014 a shelf, not an encyclopedia.'
+    },
+    world: {
+      key: 'world',
+      items: WORLD_COUNTRIES,
+      groups: ['Asia', 'Europe', 'Africa', 'Americas'],
+      title: function (item) { return item.country; },
+      group: function (item) { return item.region; },
+      note: function (item) { return esc(item.note); },
+      flag: function (item) { return item.flag; },
+      eyebrow: 'The world book',
+      heading: 'Ten dishes from every country',
+      lede: 'The same book, one country at a time: ten recipes a page, from the weeknight dish to the sweet. ' +
+        'Turn the pages with the arrows at the foot of each one, or with the left and right keys.',
+      crumbLabel: 'The world \u00b7 ' + WORLD_COUNTRIES.length + ' pages',
+      back: { href: '#/', label: 'All dishes' },
+      foot: 'Ten dishes a country, drawn from the home kitchen rather than the restaurant menu.'
+    }
+  };
 
-  function indiaIndex(id) {
-    for (var i = 0; i < INDIA_STATES.length; i++) {
-      if (INDIA_STATES[i].id === id) return i;
+  function bookIndexOf(book, id) {
+    for (var i = 0; i < book.items.length; i++) {
+      if (book.items[i].id === id) return i;
     }
     return -1;
   }
@@ -1898,72 +1944,73 @@
       '</section>';
   }
 
-  function renderIndiaContents() {
-    indiaPage = null;
-    var groups = INDIA_REGIONS.map(function (region) {
+  function renderBookContents(book) {
+    book.page = null;
+    var groups = book.groups.map(function (region) {
       return {
         region: region,
-        states: INDIA_STATES.filter(function (state) { return state.region === region; })
+        items: book.items.filter(function (item) { return item.region === region; })
       };
-    }).filter(function (group) { return group.states.length; });
+    }).filter(function (group) { return group.items.length; });
 
     app.innerHTML =
-      topBar('india') +
+      topBar(book.key) +
       '<div class="site">' +
-        '<nav class="crumbs"><a class="back" href="#/">&larr; All dishes</a><span>India &middot; ' + INDIA_STATES.length + ' pages</span></nav>' +
+        '<nav class="crumbs"><a class="back" href="' + book.back.href + '">&larr; ' + book.back.label + '</a>' +
+          '<span>' + esc(book.crumbLabel) + '</span></nav>' +
         '<header class="page-head">' +
-          '<p class="eyebrow">The India book</p>' +
-          '<h1>A dish and a snack from every state</h1>' +
-          '<p class="page-lede">One page for each state and union territory: a signature dish and a snack or sweet, in short home-kitchen form. ' +
-            'Turn the pages with the arrows at the foot of each one, or with the left and right keys.</p>' +
+          '<p class="eyebrow">' + book.eyebrow + '</p>' +
+          '<h1>' + book.heading + '</h1>' +
+          '<p class="page-lede">' + book.lede + '</p>' +
         '</header>' +
         '<div class="contents">' + groups.map(function (group) {
           return '<section class="contents-group">' +
               '<h2 class="block-title">' + group.region + '</h2>' +
-              '<ol class="contents-list">' + group.states.map(function (state) {
-                return '<li><a href="#/india/' + state.id + '">' +
-                    '<span class="contents-page">' + (indiaIndex(state.id) + 1) + '</span>' +
-                    '<span class="contents-name">' + esc(state.state) + '</span>' +
+              '<ol class="contents-list">' + group.items.map(function (item) {
+                return '<li><a href="#/' + book.key + '/' + item.id + '">' +
+                    '<span class="contents-page">' + (bookIndexOf(book, item.id) + 1) + '</span>' +
+                    '<span class="contents-name">' + (book.flag ? book.flag(item) + ' ' : '') + esc(book.title(item)) + '</span>' +
                     '<span class="contents-dots" aria-hidden="true"></span>' +
-                    '<span class="contents-sub">' + state.dishes.length + ' recipes</span>' +
+                    '<span class="contents-sub">' + item.dishes.length + ' recipes</span>' +
                   '</a></li>';
               }).join('') + '</ol>' +
             '</section>';
         }).join('') + '</div>' +
-        '<p class="page-foot">Two recipes a page, chosen for what each place is known for \u2014 a shelf, not an encyclopedia.</p>' +
+        '<p class="page-foot">' + book.foot + '</p>' +
       '</div>';
 
     wireTopBar();
   }
 
-  function renderIndiaState(id) {
-    var index = indiaIndex(id);
-    if (index < 0) { location.hash = '#/india'; return; }
+  function renderBookPage(book, id) {
+    var index = bookIndexOf(book, id);
+    if (index < 0) { location.hash = '#/' + book.key; return; }
 
-    var state = INDIA_STATES[index];
-    var prev = INDIA_STATES[index - 1];
-    var next = INDIA_STATES[index + 1];
-    var dir = indiaPage !== null && index < indiaPage ? 'back' : 'forward';
-    indiaPage = index;
+    var item = book.items[index];
+    var prev = book.items[index - 1];
+    var next = book.items[index + 1];
+    var dir = book.page !== null && index < book.page ? 'back' : 'forward';
+    var base = '#/' + book.key;
+    book.page = index;
 
     app.innerHTML =
-      topBar('india') +
+      topBar(book.key) +
       '<div class="site">' +
-        '<nav class="crumbs"><a class="back" href="#/india">&larr; Contents</a><span>' + esc(state.region) + ' India</span></nav>' +
+        '<nav class="crumbs"><a class="back" href="' + base + '">&larr; Contents</a><span>' + esc(book.group(item)) + '</span></nav>' +
         '<article class="book-page' + (dir === 'back' ? ' is-back' : '') + '">' +
           '<header class="book-head">' +
-            '<p class="eyebrow">Page ' + (index + 1) + ' of ' + INDIA_STATES.length + ' &middot; ' + esc(state.region) + '</p>' +
-            '<h1>' + esc(state.state) + '</h1>' +
-            '<p class="book-note">' + esc(state.note) + (state.capital ? ' \u00b7 ' + esc(state.capital) : '') + '</p>' +
+            '<p class="eyebrow">Page ' + (index + 1) + ' of ' + book.items.length + ' &middot; ' + esc(book.group(item)) + '</p>' +
+            '<h1>' + (book.flag ? book.flag(item) + ' ' : '') + esc(book.title(item)) + '</h1>' +
+            '<p class="book-note">' + book.note(item) + '</p>' +
           '</header>' +
-          state.dishes.map(recipePageHTML).join('') +
+          item.dishes.map(recipePageHTML).join('') +
           '<nav class="book-nav" aria-label="Turn the page">' +
             (prev
-              ? '<a class="page-turn" href="#/india/' + prev.id + '"><small>Previous page</small><span>&larr; ' + esc(prev.state) + '</span></a>'
+              ? '<a class="page-turn" href="' + base + '/' + prev.id + '"><small>Previous page</small><span>&larr; ' + esc(book.title(prev)) + '</span></a>'
               : '<span class="page-turn is-empty" aria-hidden="true"></span>') +
-            '<a class="page-num" href="#/india">' + (index + 1) + ' / ' + INDIA_STATES.length + '</a>' +
+            '<a class="page-num" href="' + base + '">' + (index + 1) + ' / ' + book.items.length + '</a>' +
             (next
-              ? '<a class="page-turn page-turn--next" href="#/india/' + next.id + '"><small>Next page</small><span>' + esc(next.state) + ' &rarr;</span></a>'
+              ? '<a class="page-turn page-turn--next" href="' + base + '/' + next.id + '"><small>Next page</small><span>' + esc(book.title(next)) + ' &rarr;</span></a>'
               : '<span class="page-turn is-empty" aria-hidden="true"></span>') +
           '</nav>' +
         '</article>' +
@@ -1973,12 +2020,11 @@
 
     keyHandler = function (event) {
       if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
-      if (event.key === 'ArrowRight' && next) { event.preventDefault(); location.hash = '#/india/' + next.id; }
-      if (event.key === 'ArrowLeft' && prev) { event.preventDefault(); location.hash = '#/india/' + prev.id; }
+      if (event.key === 'ArrowRight' && next) { event.preventDefault(); location.hash = base + '/' + next.id; }
+      if (event.key === 'ArrowLeft' && prev) { event.preventDefault(); location.hash = base + '/' + prev.id; }
     };
     document.addEventListener('keydown', keyHandler);
   }
-
   /* ---------- about / vision / contact / feedback ---------- */
 
   function pageShell(active, eyebrow, title, lede, body) {
@@ -2117,9 +2163,10 @@
 
     if (parts[0] === 'create') { renderCreate(); return; }
 
-    if (parts[0] === 'india') {
-      if (parts[1]) renderIndiaState(parts[1]);
-      else renderIndiaContents();
+    if (parts[0] === 'india' || parts[0] === 'world') {
+      var book = BOOKS[parts[0]];
+      if (parts[1]) renderBookPage(book, parts[1]);
+      else renderBookContents(book);
       return;
     }
 
