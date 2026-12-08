@@ -1,0 +1,20 @@
+name: Validate book data
+
+on:
+  push:
+
+jobs:
+  books:
+    name: Book data
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate the India and world books
+        run: node scripts/validate-books.js

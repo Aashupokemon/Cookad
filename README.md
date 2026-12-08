@@ -76,6 +76,14 @@ chillies` needs both words). Rows show the count kept, the ingredients still mis
 "Ready to cook" badge at zero; each name links to its recipe page. Nothing is authored for the
 matcher beyond the page itself.
 
+## Data checks
+
+`node scripts/validate-books.js` checks the books before they can reach the site: 36 Indian pages
+and 12 countries at ten recipes each, unique page ids and recipe addresses, and a name, kind,
+blurb, ingredients and steps on every recipe. It prints every problem it finds and exits 1, and
+`.github/workflows/validate-books.yml` runs it on every push so a half-finished recipe fails the
+build instead of the page.
+
 ## Run it locally
 
 Any static file server works; there's nothing to install.
