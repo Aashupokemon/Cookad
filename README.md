@@ -62,6 +62,20 @@ The India data lives in `js/india.js` as `window.INDIA_STATES` (two curated reci
 data is `js/world.js` as `window.WORLD_COUNTRIES`. Adding a state, a country or a recipe is just
 another object in one of those arrays.
 
+## Pantry matcher
+
+`#/pantry` (also in the menu) asks what is in the kitchen and ranks all 480 book recipes by how
+few ingredients are missing. The tick boxes are not a hand-written list: `pantryStaples()` counts
+the ingredient items the recipes actually use and offers the 34 most common, so the staples stay in
+step with the data. Anything else can be typed; both kinds of entry are one list, saved in
+`localStorage` under `cookad.pantry.v1`.
+
+Matching reuses the parsed ingredient items: an entry covers an ingredient when every word of the
+entry appears in it, with plural and prefix tolerance (`chilli` covers `dried red chillies`, `green
+chillies` needs both words). Rows show the count kept, the ingredients still missing and a
+"Ready to cook" badge at zero; each name links to its recipe page. Nothing is authored for the
+matcher beyond the page itself.
+
 ## Run it locally
 
 Any static file server works; there's nothing to install.

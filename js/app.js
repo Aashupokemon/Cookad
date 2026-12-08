@@ -154,6 +154,7 @@
   /* ---------- top bar ---------- */
 
   var MENU_PAGES = [
+    { id: 'pantry', label: 'Pantry matcher', href: '#/pantry' },
     { id: 'india', label: 'India, state by state', href: '#/india' },
     { id: 'world', label: 'The world, country by country', href: '#/world' },
     { id: 'about', label: 'About', href: '#/about' },
@@ -2328,6 +2329,300 @@
     document.addEventListener('keydown', keyHandler);
   }
 
+  /* ---------- pantry matcher ---------- */
+
+  /* what is in the kitchen is a list of ingredient phrases. It is matched
+     against the parsed book ingredients, so nothing new is authored here. */
+  var PANTRY_KEY = 'cookad.pantry.v1';
+  var PANTRY_SHOWN = 24;
+  var pantry = null;
+  var pantryStapleCache = null;
+
+  function pantryNormalise(text) {
+    return String(text).toLowerCase()
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/,.*$/, ' ')
+      .replace(/[^a-z\s-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function pantryTokens(text) {
+    return pantryNormalise(text).split(' ').filter(function (word) { return word.length > 2; });
+  }
+
+  /* chilli / chillies, onion / onions, tomato / tomatoes */
+  function samePantryWord(a, b) {
+    if (a === b) return true;
+    if (a.replace(/s$/, '') === b.replace(/s$/, '')) return true;
+    if (a.length >= 4 && b.length >= 4 && (a.indexOf(b) === 0 || b.indexOf(a) === 0)) return true;
+    return false;
+  }
+
+  function phraseSame(a, b) {
+    var x = a.split(' '), y = b.split(' ');
+    if (x.length !== y.length) return false;
+    return x.every(function (word, i) { return samePantryWord(word, y[i]); });
+  }
+
+  /* a pantry entry covers an ingredient when every word of the entry is
+     somewhere in the ingredient: “green chillies” needs both words */
+  function pantryCovers(entry, ingredientTokens) {
+    var want = pantryTokens(entry);
+    if (!want.length) return false;
+    return want.every(function (word) {
+      return ingredientTokens.some(function (have) { return samePantryWord(word, have); });
+    });
+  }
+
+  function eachBookDish(fn) {
+    ['india', 'world'].forEach(function (bookKey) {
+      BOOKS[bookKey].items.forEach(function (page) {
+        page.dishes.forEach(function (dish) { fn(dish, page, bookKey); });
+      });
+    });
+  }
+
+  /* the tick boxes are the ingredients the books lean on most, taken from the
+     recipes themselves rather than written by hand */
+  function pantryStaples() {
+    if (pantryStapleCache) return pantryStapleCache;
+
+    var counts = {};
+    eachBookDish(function (dish) {
+      var seen = {};
+      dish.ingredients.forEach(function (part) {
+        var key = pantryNormalise(part.i);
+        if (!key || key.indexOf(' to ') > -1) return;
+        if (key.split(' ').length > 3) return;
+        seen[key] = 1;
+      });
+      Object.keys(seen).forEach(function (key) { counts[key] = (counts[key] || 0) + 1; });
+    });
+
+    var staples = [];
+    Object.keys(counts)
+      .sort(function (a, b) { return counts[b] - counts[a] || (a < b ? -1 : 1); })
+      .forEach(function (key) {
+        if (staples.length >= 34 || counts[key] < 8) return;
+        if (key === 'water') return;
+        if (staples.some(function (other) { return phraseSame(other, key); })) return;
+        staples.push(key);
+      });
+
+    pantryStapleCache = staples;
+    return staples;
+  }
+
+  function loadPantry() {
+    if (pantry) return pantry;
+    pantry = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem(PANTRY_KEY));
+      if (Array.isArray(raw)) {
+        pantry = raw.filter(function (entry) { return typeof entry === 'string' && entry.trim(); });
+      }
+    } catch (e) {}
+    return pantry;
+  }
+
+  function savePantry() {
+    try { localStorage.setItem(PANTRY_KEY, JSON.stringify(pantry)); } catch (e) {}
+  }
+
+  function pantryHas(phrase) {
+    var key = pantryNormalise(phrase);
+    return loadPantry().some(function (entry) { return phraseSame(pantryNormalise(entry), key); });
+  }
+
+  function pantryAdd(phrase) {
+    var clean = String(phrase).trim().replace(/\s+/g, ' ').toLowerCase();
+    if (!pantryTokens(clean).length || pantryHas(clean)) return false;
+    pantry = loadPantry();
+    pantry.push(clean);
+    savePantry();
+    return true;
+  }
+
+  function pantryRemove(phrase) {
+    var key = pantryNormalise(phrase);
+    pantry = loadPantry().filter(function (entry) { return pantryNormalise(entry) !== key; });
+    savePantry();
+  }
+
+  /* every book recipe scored against the pantry: fewest missing first */
+  function rankByPantry() {
+    var entries = loadPantry().map(pantryNormalise).filter(Boolean);
+    var rows = [];
+
+    eachBookDish(function (dish, page, bookKey) {
+      var missing = [];
+      var covered = 0;
+
+      dish.ingredients.forEach(function (part) {
+        var tokens = pantryTokens(part.i);
+        var kept = entries.some(function (entry) { return pantryCovers(entry, tokens); });
+        if (kept) covered++;
+        else missing.push(ingredientText(part));
+      });
+
+      rows.push({
+        dish: dish, page: page, bookKey: bookKey,
+        missing: missing, covered: covered, total: dish.ingredients.length
+      });
+    });
+
+    rows.sort(function (a, b) {
+      if (a.missing.length !== b.missing.length) return a.missing.length - b.missing.length;
+      if (b.covered !== a.covered) return b.covered - a.covered;
+      if (a.total !== b.total) return a.total - b.total;
+      return a.dish.name < b.dish.name ? -1 : 1;
+    });
+
+    return rows;
+  }
+
+  function pantryChipsHTML() {
+    var entries = loadPantry();
+    if (!entries.length) return '<p class="small-note" id="pantryEmptyNote">Nothing yet &mdash; tick a staple or add your own.</p>';
+    return entries.map(function (entry) {
+      return '<span class="pantry-chip">' + esc(entry) +
+          '<button type="button" data-remove="' + esc(entry) + '" aria-label="Remove ' + esc(entry) + '">&times;</button></span>';
+    }).join('');
+  }
+
+  function pantryRowHTML(row, index) {
+    var ready = row.missing.length === 0;
+    var meta = esc(row.bookKey === 'india' ? row.page.state : row.page.country) + ' &middot; ' + esc(row.dish.kind) +
+      ' &middot; ' + row.covered + ' of ' + row.total + ' in the pantry';
+
+    return '<li class="pantry-row">' +
+        '<span class="pantry-rank">' + (index + 1) + '</span>' +
+        '<div class="pantry-body">' +
+          '<a class="pantry-name" href="' + bookRecipeHref(row.bookKey, row.page.id, row.dish.slug) + '">' + esc(row.dish.name) + '</a>' +
+          '<p class="pantry-meta">' + meta + '</p>' +
+          (ready
+            ? '<p class="pantry-missing">Every ingredient is in your list.</p>'
+            : '<p class="pantry-missing">Missing: ' + esc(row.missing.slice(0, 4).join(', ')) +
+                (row.missing.length > 4 ? ' and ' + (row.missing.length - 4) + ' more' : '') + '</p>') +
+        '</div>' +
+        '<span class="pantry-badge' + (ready ? ' pantry-badge--ready' : '') + '">' +
+          (ready ? 'Ready to cook' : row.missing.length + ' missing') +
+        '</span>' +
+      '</li>';
+  }
+
+  function paintPantryResults() {
+    var list = document.getElementById('pantryList');
+    if (!list) return;
+
+    var rows = rankByPantry();
+    var shown = rows.slice(0, PANTRY_SHOWN);
+    var ready = rows.filter(function (row) { return row.missing.length === 0; }).length;
+    var ticking = loadPantry().length > 0;
+
+    list.innerHTML = shown.map(pantryRowHTML).join('');
+
+    var count = document.getElementById('pantryCount');
+    if (count) {
+      if (!ticking) count.textContent = 'Nothing ticked yet, so these are simply the shortest recipes in the books.';
+      else if (ready) count.textContent = ready + (ready === 1 ? ' recipe needs nothing more' : ' recipes need nothing more') + ' \u00b7 closest ' + shown.length + ' of ' + rows.length;
+      else count.textContent = 'Closest ' + shown.length + ' of ' + rows.length + ' recipes';
+    }
+  }
+
+  function paintPantryChecks() {
+    var chips = document.getElementById('pantryChips');
+    if (chips) chips.innerHTML = pantryChipsHTML();
+
+    var boxes = document.querySelectorAll('[data-staple]');
+    for (var i = 0; i < boxes.length; i++) boxes[i].checked = pantryHas(boxes[i].getAttribute('data-staple'));
+  }
+
+  function refreshPantry() {
+    paintPantryChecks();
+    paintPantryResults();
+  }
+
+  function renderPantry() {
+    var staples = pantryStaples();
+
+    app.innerHTML =
+      topBar('pantry') +
+      '<div class="site">' +
+        '<header class="page-head">' +
+          '<p class="eyebrow">The pantry</p>' +
+          '<h1>Cook what is already in the kitchen</h1>' +
+          '<p class="page-lede">Tick the staples you keep or type anything else. The two books are ranked by how few ingredients stand between you and dinner.</p>' +
+        '</header>' +
+        '<div class="pantry">' +
+          '<section class="pantry-tools">' +
+            '<h2 class="block-title">In the kitchen</h2>' +
+            '<form class="pantry-add" id="pantryForm">' +
+              '<label class="tool-label" for="pantryInput">Add an ingredient</label>' +
+              '<div class="pantry-add-row">' +
+                '<input class="field-input" id="pantryInput" type="text" autocomplete="off" placeholder="paneer, curry leaves, tamarind">' +
+                '<button class="btn btn--small btn--primary" type="submit">Add</button>' +
+              '</div>' +
+            '</form>' +
+            '<div class="pantry-chips" id="pantryChips">' + pantryChipsHTML() + '</div>' +
+            '<fieldset class="pantry-staples">' +
+              '<legend class="tool-label">Common ingredients</legend>' +
+              '<div class="pantry-staple-grid">' + staples.map(function (staple) {
+                return '<label class="pantry-staple"><input type="checkbox" data-staple="' + esc(staple) + '"' +
+                  (pantryHas(staple) ? ' checked' : '') + '> <span>' + esc(staple) + '</span></label>';
+              }).join('') + '</div>' +
+            '</fieldset>' +
+            '<button class="link" type="button" id="pantryClear">Clear the pantry</button>' +
+          '</section>' +
+          '<section class="pantry-results">' +
+            '<div class="pantry-results-head">' +
+              '<h2 class="block-title">Closest recipes</h2>' +
+              '<p class="small-note" id="pantryCount"></p>' +
+            '</div>' +
+            '<ol class="pantry-list" id="pantryList"></ol>' +
+          '</section>' +
+        '</div>' +
+        '<p class="page-foot"><a class="back" href="#/">&larr; Back to the dishes</a></p>' +
+      '</div>';
+
+    wireTopBar();
+    paintPantryResults();
+
+    var form = document.getElementById('pantryForm');
+    var input = document.getElementById('pantryInput');
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (pantryAdd(input.value)) {
+        input.value = '';
+        refreshPantry();
+      }
+      input.focus();
+    });
+
+    document.getElementById('pantryChips').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-remove]');
+      if (!button) return;
+      pantryRemove(button.getAttribute('data-remove'));
+      refreshPantry();
+    });
+
+    document.querySelector('.pantry-staple-grid').addEventListener('change', function (event) {
+      var box = event.target;
+      if (!box || !box.hasAttribute('data-staple')) return;
+      var staple = box.getAttribute('data-staple');
+      if (box.checked) pantryAdd(staple);
+      else pantryRemove(staple);
+      refreshPantry();
+    });
+
+    document.getElementById('pantryClear').addEventListener('click', function () {
+      pantry = [];
+      savePantry();
+      refreshPantry();
+    });
+  }
+
   /* ---------- about / vision / contact / feedback ---------- */
 
   function pageShell(active, eyebrow, title, lede, body) {
@@ -2480,6 +2775,8 @@
       renderPaint();
       return;
     }
+
+    if (parts[0] === 'pantry') { renderPantry(); return; }
 
     if (parts[0] === 'create') { renderCreate(); return; }
 

@@ -1410,6 +1410,120 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   .page-turn span { font-size: 14px; }
 }
 
+/* ---------- pantry matcher ---------- */
+.pantry {
+  display: grid;
+  grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+  gap: 30px;
+  align-items: start;
+  padding: 4px 0 8px;
+}
+.pantry-tools {
+  display: grid;
+  gap: 16px;
+  padding: 20px 20px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+.pantry-tools .block-title { margin: 0; }
+.pantry-add { display: grid; gap: 7px; }
+.pantry-add-row { display: flex; gap: 8px; }
+.pantry-add-row .field-input { flex: 1; min-width: 0; }
+.pantry-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pantry-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 4px 4px 11px;
+  border-radius: 999px;
+  background: var(--herb-soft);
+  color: var(--herb);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.pantry-chip button {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pantry-chip button:hover { background: rgba(47, 125, 79, .16); }
+.pantry-staples { margin: 0; padding: 0; border: 0; }
+.pantry-staples legend { padding: 0 0 8px; }
+.pantry-staple-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px 10px;
+  max-height: 250px;
+  overflow: auto;
+}
+.pantry-staple { display: flex; align-items: center; gap: 7px; padding: 4px 0; font-size: 13px; }
+.pantry-staple input { width: 15px; height: 15px; margin: 0; accent-color: var(--tomato); }
+.pantry-results { min-width: 0; }
+.pantry-results-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pantry-results-head .block-title { margin: 0 0 12px; }
+.pantry-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.pantry-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--line);
+}
+.pantry-rank {
+  flex: 0 0 20px;
+  padding-top: 5px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.pantry-body { flex: 1; min-width: 0; }
+.pantry-name {
+  font-family: var(--serif);
+  font-size: 19px;
+  line-height: 1.2;
+  color: var(--ink);
+  text-decoration: none;
+}
+.pantry-name:hover,
+.pantry-name:focus-visible { color: var(--tomato); }
+.pantry-meta { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.pantry-missing { margin: 4px 0 0; font-size: 12.5px; color: var(--muted); }
+.pantry-badge {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--tomato-soft);
+  color: var(--tomato);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.pantry-badge--ready { background: var(--herb-soft); color: var(--herb); }
+
+@media (max-width: 860px) {
+  .pantry { grid-template-columns: 1fr; gap: 24px; }
+  .pantry-staple-grid { max-height: none; }
+}
+@media (max-width: 560px) {
+  .pantry-staple-grid { grid-template-columns: 1fr; }
+  .pantry-row { gap: 10px; }
+  .pantry-badge { font-size: 10px; padding: 3px 8px; }
+}
+
 /* ---------- in-page index of a book page's ten recipes ---------- */
 .page-index {
   margin: 16px 0 6px;
