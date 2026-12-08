@@ -1980,7 +1980,7 @@
 
   function recipePageHTML(item, href) {
     return '<section class="recipe"' + (item.slug ? ' id="dish-' + item.slug + '"' : '') + '>' +
-        '<div class="recipe-top"><h2>' +
+        '<div class="recipe-top"><h2 tabindex="-1">' +
           (href ? '<a class="recipe-link" href="' + href + '">' + esc(item.name) + '</a>' : esc(item.name)) +
         '</h2>' +
           '<span class="recipe-kind">' + esc(item.kind) + '</span></div>' +
@@ -2041,9 +2041,21 @@
     return '#/' + bookKey + '/' + pageId + '~dish-' + slug;
   }
 
-  /* lands the section under the sticky top bar */
+  /* lands the section under the sticky top bar, and takes the keyboard with
+     it: tabbing from here continues into the dish, not through the index */
   function scrollToDish(section) {
+    if (!section) return false;
     window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY - 84);
+
+    var heading = section.querySelector('h2');
+    var focusables = [heading, section];
+    for (var i = 0; i < focusables.length; i++) {
+      if (focusables[i] && focusables[i].hasAttribute('tabindex')) {
+        try { focusables[i].focus({ preventScroll: true }); } catch (error) { focusables[i].focus(); }
+        break;
+      }
+    }
+    return true;
   }
 
   /* same page, same DOM: move the reader and the URL, do not re-render */

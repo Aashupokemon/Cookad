@@ -1381,6 +1381,13 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 .recipe-steps { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; }
 .recipe-steps { gap: 8px; }
 .recipe h3 { margin-top: 16px; }
+/* the dish a jump lands on takes focus; show it only for keyboard users */
+.recipe-top h2:focus { outline: none; }
+.recipe-top h2:focus-visible {
+  outline: 2px solid var(--tomato);
+  outline-offset: 5px;
+  border-radius: 6px;
+}
 
 .book-nav {
   display: flex;
