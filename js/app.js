@@ -2041,6 +2041,21 @@
     return '#/' + bookKey + '/' + pageId + '~dish-' + slug;
   }
 
+  /* lands the section under the sticky top bar */
+  function scrollToDish(section) {
+    window.scrollTo(0, section.getBoundingClientRect().top + window.scrollY - 84);
+  }
+
+  /* same page, same DOM: move the reader and the URL, do not re-render */
+  function jumpToDish(pageHref, section) {
+    if (!section) return false;
+    var href = pageHref + '~' + section.id;
+    if (location.hash !== href) history.replaceState(null, '', href);
+    scrollToDish(section);
+    lastBookHash = pageHref;
+    return true;
+  }
+
   function pageIndexHTML(book, page) {
     return '<nav class="page-index" aria-label="Recipes on this page">' +
         '<p class="page-index-title">On this page <span>' + page.dishes.length + ' recipes</span></p>' +
@@ -2097,9 +2112,27 @@
        lands on that dish, otherwise the page reopens where it was left */
     var pageHref = base + '/' + item.id;
     var target = anchor ? document.getElementById(anchor) : null;
-    if (target) window.scrollTo(0, target.getBoundingClientRect().top + window.scrollY - 84);
+    if (target) scrollToDish(target);
     else window.scrollTo(0, bookScroll[pageHref] || 0);
     lastBookHash = pageHref;
+
+    /* the index jumps inside the page it is already on: no re-render, so the
+       page-turn animation does not replay, but the URL still names the dish */
+    var indexNav = document.querySelector('.page-index');
+    if (indexNav) {
+      indexNav.addEventListener('click', function (event) {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        var link = event.target.closest ? event.target.closest('a[href]') : null;
+        if (!link || !indexNav.contains(link)) return;
+
+        var slug = (link.getAttribute('href').split('~')[1] || '').replace(/^dish-/, '');
+        var dish = slug ? document.getElementById('dish-' + slug) : null;
+        if (!dish) return;
+
+        event.preventDefault();
+        jumpToDish(pageHref, dish);
+      });
+    }
 
     keyHandler = function (event) {
       if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
@@ -2734,6 +2767,21 @@
   /* ---------- router ---------- */
 
   function route() {
+    var hash = location.hash.replace(/^#\/?/, '');
+    var parts = hash.split('/').filter(Boolean);
+
+    /* an anchor change on the book page already on screen is only a jump:
+       nothing is re-rendered, so the page-turn animation does not replay */
+    if (lastBookHash && !parts[2] && (parts[0] === 'india' || parts[0] === 'world')) {
+      var jumpSegment = (parts[1] || '').split('~');
+      var jumpHref = '#/' + parts[0] + '/' + jumpSegment[0];
+      var jumpSection = jumpSegment[1] ? document.getElementById(jumpSegment[1]) : null;
+      if (jumpSection && jumpHref === lastBookHash) {
+        jumpToDish(jumpHref, jumpSection);
+        return;
+      }
+    }
+
     stopTimer();
     if (keyHandler) {
       document.removeEventListener('keydown', keyHandler);
@@ -2744,9 +2792,6 @@
       bookScroll[lastBookHash] = window.scrollY;
       lastBookHash = null;
     }
-
-    var hash = location.hash.replace(/^#\/?/, '');
-    var parts = hash.split('/').filter(Boolean);
 
     if (parts[0] === 'dish' && byId(parts[1])) {
       renderDish(parts[1]);
