@@ -65,6 +65,19 @@ The India data lives in `js/india.js` as `window.INDIA_STATES` (two curated reci
 data is `js/world.js` as `window.WORLD_COUNTRIES`. Adding a state, a country or a recipe is just
 another object in one of those arrays.
 
+## Search
+
+`#/search` (also in the menu and on the home page) finds any of the 480 book recipes without the
+reader knowing the state first. One index is built at startup over both books: a recipe is found by
+its name, by the ingredients it uses, or by its page, its region and its kind. The ingredient words
+are the parsed items the pantry matcher already reads, so nothing is authored for search.
+
+Every word typed must land somewhere in the recipe, and a name match ranks above an ingredient
+match, which ranks above a page match; rows say which one hit (`Matches the name`). Matching accepts
+plurals (`chilli` finds `chillies`) and, from four letters, the start of a longer word (`sann`
+finds `sannas`). The box updates the address as you type (`#/search/red chilli`), so a search can be
+linked or reopened, and the first 40 hits are shown with a count.
+
 ## Pantry matcher
 
 `#/pantry` (also in the menu) asks what is in the kitchen and ranks all 480 book recipes by how

@@ -193,6 +193,7 @@
 
   var MENU_PAGES = [
     { id: 'india', label: 'India, state by state', href: '#/india' },
+    { id: 'search', label: 'Search the recipes', href: '#/search' },
     { id: 'world', label: 'The world, country by country', href: '#/world' },
     { id: 'pantry', label: 'Pantry matcher', href: '#/pantry' },
     { id: 'about', label: 'About', href: '#/about' },
@@ -452,6 +453,7 @@
           '<span class="pill pill--tomato"><b>' + INDIA_STATES.length + '</b> states &amp; UTs</span>' +
           '<span class="pill pill--herb"><b>' + indiaCount + '</b> Indian recipes</span>' +
           '<a class="pill pill--link" href="#/india">India by state &rarr;</a>' +
+          '<a class="pill pill--link" href="#/search">Search 480 recipes &rarr;</a>' +
           '<a class="pill pill--link" href="#/pantry">Pantry matcher &rarr;</a>' +
           '<a class="pill pill--link" href="#/world">World by country &rarr;</a>' +
           '<a class="pill pill--link" href="#/play">Cook-along game &rarr;</a>' +
@@ -2865,6 +2867,186 @@
     });
   }
 
+  /* ---------- search ----------
+     One flat index over both books, built once. A recipe is found by its name,
+     by an ingredient it uses, or by its page, so the reader does not need to
+     know the state first. The ingredient words are the parsed items the pantry
+     matcher already reads; nothing new is authored. */
+
+  var SEARCH_SHOWN = 40;
+  var searchIndex = null;
+
+  function searchTokens(text) {
+    return pantryNormalise(text).split(' ').filter(function (word) { return word.length > 1; });
+  }
+
+  function searchIndexOnce() {
+    if (searchIndex) return searchIndex;
+    searchIndex = [];
+
+    eachBookDish(function (dish, page, bookKey) {
+      var pageName = bookKey === 'india' ? (page.state || page.id) : (page.country || page.id);
+      var group = BOOKS[bookKey].group(page);
+      searchIndex.push({
+        dish: dish,
+        page: page,
+        bookKey: bookKey,
+        pageName: pageName,
+        group: group,
+        nameTokens: searchTokens(dish.name),
+        itemTokens: searchTokens(dish.ingredients.map(function (part) { return part.i; }).join(' ')),
+        pageTokens: searchTokens(pageName + ' ' + group + ' ' + dish.kind)
+      });
+    });
+
+    return searchIndex;
+  }
+
+  /* an exact word, a plural, or (from four letters) the start of a longer
+     word, so "sann" finds "sannas" but "goa" does not find "goat" */
+  function searchWordHits(word, tokens) {
+    return tokens.some(function (have) {
+      return samePantryWord(word, have) || (word.length >= 4 && have.indexOf(word) === 0);
+    });
+  }
+
+  function searchBooks(query) {
+    var words = searchTokens(query);
+    if (!words.length) return [];
+
+    var results = [];
+
+    searchIndexOnce().forEach(function (entry) {
+      var score = 0;
+      var inName = false;
+      var inItems = false;
+      var inPage = false;
+
+      for (var i = 0; i < words.length; i++) {
+        var word = words[i];
+        if (searchWordHits(word, entry.nameTokens)) {
+          score += 5;
+          inName = true;
+        } else if (searchWordHits(word, entry.itemTokens)) {
+          score += 3;
+          inItems = true;
+        } else if (searchWordHits(word, entry.pageTokens)) {
+          score += 1;
+          inPage = true;
+        } else {
+          return;
+        }
+      }
+
+      results.push({ entry: entry, score: score, inName: inName, inItems: inItems, inPage: inPage });
+    });
+
+    results.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return a.entry.dish.name < b.entry.dish.name ? -1 : 1;
+    });
+
+    return results;
+  }
+
+  function searchWhyText(result) {
+    var where = [];
+    if (result.inName) where.push('the name');
+    if (result.inItems) where.push('the ingredients');
+    if (result.inPage) where.push('the page');
+    return where.join(' and ');
+  }
+
+  function searchRowHTML(result) {
+    var entry = result.entry;
+    return '<li class="search-row">' +
+        '<div class="search-body">' +
+          '<a class="search-name" href="' + bookRecipeHref(entry.bookKey, entry.page.id, entry.dish.slug) + '">' + esc(entry.dish.name) + '</a>' +
+          '<p class="search-meta">' + esc(entry.pageName) + ' &middot; ' + esc(entry.group) + ' &middot; ' + esc(entry.dish.kind) + '</p>' +
+          '<p class="search-why">Matches ' + searchWhyText(result) + '</p>' +
+        '</div>' +
+      '</li>';
+  }
+
+  function paintSearch(query) {
+    var list = document.getElementById('searchList');
+    var status = document.getElementById('searchStatus');
+    if (!list) return;
+
+    var value = String(query || '').trim();
+
+    if (!searchTokens(value).length) {
+      list.innerHTML = '';
+      if (status) {
+        status.textContent = value
+          ? 'Type at least two letters of a dish, an ingredient or a page.'
+          : 'Type a dish, an ingredient or a state to start.';
+      }
+      return;
+    }
+
+    var results = searchBooks(value);
+    var shown = results.slice(0, SEARCH_SHOWN);
+    list.innerHTML = shown.map(searchRowHTML).join('');
+    if (!status) return;
+
+    if (!results.length) {
+      status.textContent = 'No recipe matches \u201c' + value + '\u201d.';
+    } else if (results.length > shown.length) {
+      status.textContent = 'First ' + shown.length + ' of ' + results.length + ' recipes match \u201c' + value + '\u201d.';
+    } else {
+      status.textContent = results.length + (results.length === 1 ? ' recipe matches \u201c' : ' recipes match \u201c') + value + '\u201d.';
+    }
+  }
+
+  function renderSearch(query) {
+    var value = query || '';
+
+    app.innerHTML =
+      topBar('search') +
+      '<div class="site">' +
+        '<header class="page-head">' +
+          '<p class="eyebrow">Search</p>' +
+          '<h1>Find a recipe</h1>' +
+          '<p class="page-lede">Type a dish, an ingredient or a state. Both books are searched by name, by what a recipe uses and by its page, so you do not have to know the state first.</p>' +
+        '</header>' +
+        '<form class="search-bar" id="searchForm" role="search">' +
+          '<input class="field-input" id="searchInput" type="search" autocomplete="off" aria-label="Search the recipes" placeholder="sannas, tamarind, Goa" value="' + esc(value) + '">' +
+          '<button class="btn btn--small btn--primary" type="submit">Search</button>' +
+        '</form>' +
+        '<p class="search-status" id="searchStatus" role="status"></p>' +
+        '<ol class="search-list" id="searchList"></ol>' +
+        '<p class="page-foot"><a class="back" href="#/india">&larr; India by state</a> &middot; <a class="back" href="#/world">World by country &rarr;</a></p>' +
+      '</div>';
+
+    wireTopBar();
+    paintSearch(value);
+
+    var form = document.getElementById('searchForm');
+    var input = document.getElementById('searchInput');
+    if (!form || !input) return;
+
+    /* the address names what is being searched, without a re-render */
+    function syncHash() {
+      var typed = input.value.trim();
+      var href = '#/search' + (typed ? '/' + encodeURIComponent(typed) : '');
+      if (location.hash !== href) history.replaceState(null, '', href);
+    }
+
+    input.addEventListener('input', function () {
+      syncHash();
+      paintSearch(input.value);
+    });
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      syncHash();
+      paintSearch(input.value);
+    });
+
+    input.focus();
+  }
+
   /* ---------- about / vision / contact / feedback ---------- */
 
   function pageShell(active, eyebrow, title, lede, body) {
@@ -3033,6 +3215,13 @@
     }
 
     if (parts[0] === 'pantry') { renderPantry(); return; }
+
+    if (parts[0] === 'search') {
+      var typed = '';
+      try { typed = decodeURIComponent(parts.slice(1).join('/')); } catch (error) { typed = ''; }
+      renderSearch(typed);
+      return;
+    }
 
     if (parts[0] === 'create') { renderCreate(); return; }
 
