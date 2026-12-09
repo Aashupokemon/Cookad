@@ -2838,19 +2838,30 @@
     return null;
   }
 
+  /* the lines a row puts on the list. A recipe the cook opened carries the
+     amounts for the servings picked there, not the amounts of the original
+     batch, so the list is never short of what the recipe page says. */
+  function rowShopLines(row) {
+    var id = bookRecipeKey(row.bookKey, row.page.id, row.dish.slug);
+    var serves = row.dish.serves || 1;
+    var factor = (state.servings[id] || serves) / serves;
+    return missingFromLines(row.dish.ingredients, null, factor).missing;
+  }
+
   /* the button on a row: what is still missing, and whether it is already on
      the list */
   function shopButtonHTML(row) {
-    var onList = row.missing.filter(shopHas).length;
-    var all = onList === row.missing.length;
+    var lines = rowShopLines(row);
+    var onList = lines.filter(shopHas).length;
+    var all = onList === lines.length;
     var label = all
       ? 'On the shopping list'
-      : shopAddLabel(row.missing.length);
+      : shopAddLabel(lines.length);
     return '<button class="pantry-add-list" type="button"' +
         ' data-shop-book="' + row.bookKey + '"' +
         ' data-shop-page="' + esc(row.page.id) + '"' +
         ' data-shop-slug="' + esc(row.dish.slug) + '"' +
-        ' aria-label="Add the ' + row.missing.length + ' missing ingredients for ' + esc(row.dish.name) + ' to the shopping list"' +
+        ' aria-label="Add the ' + lines.length + ' missing ingredients for ' + esc(row.dish.name) + ' to the shopping list"' +
         (all ? ' disabled' : '') + '>' + label + '</button>';
   }
 
@@ -2919,7 +2930,7 @@
           '<p class="pantry-meta">' + meta + '</p>' +
           (ready
             ? '<p class="pantry-missing">Every ingredient is in your list.</p>'
-            : '<p class="pantry-missing">Missing: ' + esc(row.missing.slice(0, 4).join(', ')) +
+            : '<p class="pantry-missing">Missing: ' + esc(rowShopLines(row).slice(0, 4).join(', ')) +
                 (row.missing.length > 4 ? ' and ' + (row.missing.length - 4) + ' more' : '') + '</p>') +
           (ready ? '' : shopButtonHTML(row)) +
         '</div>' +
@@ -3061,7 +3072,7 @@
       if (!row) return;
 
       var added = 0;
-      row.missing.forEach(function (line) { if (shopAdd(line)) added++; });
+      rowShopLines(row).forEach(function (line) { if (shopAdd(line)) added++; });
 
       paintShop();
       paintPantryResults();

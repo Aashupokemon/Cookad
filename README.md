@@ -105,6 +105,9 @@ A recipe page adds the amounts for the servings on the page. Press + twice to co
 list takes "3 cups cooked short-grain rice", not the four-serving "2 cups". Press add again at a new
 size and the new amount takes the old line's place, so one item never sits on the list twice.
 
+A row on the pantry page follows the same rule: if you opened that recipe and picked a size, the row
+shows and adds the amounts for that size.
+
 Each line carries the shops it can be ordered from — Blinkit, Zepto, BigBasket and DMart Ready — as a
 link that opens that shop's own search for the item. The amount is dropped from the search
 (`1/4 cup urad dal, soaked` searches `urad dal`), and the query is a plain link: the site places no
