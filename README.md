@@ -118,6 +118,11 @@ The `@media print` block at the end of `css/styles.css` drops the top bar, the p
 page turns, the buttons, the photo and the taste sliders. The Skeleton pane is printed even when
 the Soul tab is open, and the amounts print for the servings you chose, as "Serves 4".
 
+The shopping list prints as a shop sheet. Printing `#/pantry` keeps only the list card: the heading,
+the item count and one line per item with a tick box before it to mark in the shop. The order links,
+the remove buttons, the pantry tools and the closest recipes are dropped, so the sheet is the list
+and nothing else.
+
 ## Keyboard and screen readers
 
 - A skip link is the first stop on every page. It moves focus to the main content and leaves the

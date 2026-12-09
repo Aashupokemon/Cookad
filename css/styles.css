@@ -1996,6 +1996,51 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   .recipe-ing,
   .recipe-steps { font-size: 10.5pt; gap: 3pt; }
 
+  /* ---- the pantry page prints as a shopping list sheet ----
+     Only the list card is kept: one tick box per line to mark in the shop,
+     with the order links, the remove buttons and the pantry tools dropped. */
+  .pantry { display: block; }
+  .pantry-side { display: block; }
+  .page-head,
+  .pantry-tools:not(.pantry-shop),
+  .pantry-results { display: none !important; }
+
+  .pantry-shop { margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+  .pantry-shop-head {
+    margin: 0 0 12pt;
+    padding: 0 0 6pt;
+    border-bottom: 1pt solid #000;
+  }
+  .pantry-shop-head .block-title { margin: 0; font-size: 15pt; font-weight: 600; }
+  .pantry-shop-count { font-size: 10pt; color: #000; }
+
+  .shop-buy,
+  .shop-remove,
+  #shopClear,
+  .shop-note { display: none !important; }
+
+  .shop-list { margin: 0; padding: 0; }
+  .shop-item {
+    padding: 9pt 0;
+    border-bottom: 1pt dashed #999;
+    font-size: 12pt;
+    break-inside: avoid;
+  }
+  .shop-item:last-child { border-bottom: 0; }
+  .shop-item-main { display: block; }
+  .shop-item-main > span { display: block; position: relative; padding-left: 23pt; }
+  .shop-item-main > span::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 2.5pt;
+    width: 12pt;
+    height: 12pt;
+    border: 1pt solid #000;
+    background: #fff;
+  }
+  .shop-empty { font-size: 11pt; color: #000; }
+
   a { color: #000; text-decoration: none; }
   h1, h2, h3 { break-after: avoid; }
 }
