@@ -79,6 +79,13 @@ chillies` needs both words). Rows show the count kept, the ingredients still mis
 "Ready to cook" badge at zero; each name links to its recipe page. Nothing is authored for the
 matcher beyond the page itself.
 
+## Printing
+
+A recipe prints as a plain sheet: the dish name, its ingredients and its steps, black on white.
+The `@media print` block at the end of `css/styles.css` drops the top bar, the page index, the
+page turns, the buttons, the photo and the taste sliders. The Skeleton pane is printed even when
+the Soul tab is open, and the amounts print for the servings you chose, as "Serves 4".
+
 ## Christmas theme
 
 The top bar has a theme button. The Christmas theme is on by default in December and can be

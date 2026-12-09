@@ -1687,3 +1687,143 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 @media (max-width: 760px) {
   .book-page--single .layout { grid-template-columns: 1fr; gap: 26px; }
 }
+
+/* ---------- print ----------
+   A recipe prints as a plain sheet: the dish name, its ingredients and its
+   steps. The top bar, the index, the page turns, the buttons and the taste
+   sliders are dropped, and the paper is black on white in both themes. */
+
+@page { margin: 14mm 15mm; }
+
+@media print {
+  :root,
+  html[data-theme="christmas"] {
+    --bg: #fff;
+    --paper: #fff;
+    --ink: #000;
+    --muted: #333;
+    --line: #b9b9b9;
+    --tomato: #000;
+    --tomato-soft: #fff;
+    --saffron: #000;
+    --herb: #000;
+    --herb-soft: #fff;
+  }
+
+  html,
+  body { background: #fff !important; color: #000; }
+  body { font-size: 11pt; line-height: 1.45; }
+
+  /* the chrome around the recipe */
+  .topbar,
+  .crumbs,
+  .book-nav,
+  .page-index,
+  .modebar,
+  .taste,
+  .hero,
+  .chips,
+  .btn,
+  .recipe-more,
+  .page-foot,
+  .flash,
+  .small-note,
+  .servings-btn,
+  .servings-label,
+  .servings-note,
+  .pane[data-pane="soul"] { display: none !important; }
+
+  .site { max-width: none; margin: 0; padding: 0; }
+
+  .book-page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    animation: none;
+  }
+
+  /* the skeleton is what gets printed, even when the Soul tab is open */
+  .pane[data-pane="skeleton"] { display: block !important; padding: 0; animation: none; }
+
+  .layout { display: block; }
+  .layout > section + section { margin-top: 14pt; }
+  .pane-head { margin-bottom: 4pt; }
+
+  .dish-head,
+  .recipe-head,
+  .book-head {
+    max-width: none;
+    margin: 0 0 10pt;
+    padding: 0 0 8pt;
+    border-bottom: 1pt solid #000;
+  }
+  .dish-head h1,
+  .recipe-head h1,
+  .book-head h1 { margin: 0 0 4pt; font-size: 22pt; line-height: 1.1; }
+  .eyebrow { color: #000; font-size: 8pt; }
+  .local,
+  .blurb,
+  .book-note { margin: 0 0 4pt; font-size: 10pt; color: #000; }
+
+  .block-title { margin: 0 0 6pt; font-size: 9pt; color: #000; }
+
+  /* how many the amounts are for, without the stepper */
+  .servings { display: flex !important; gap: 0; }
+  .servings-value { font-size: 9pt; font-weight: 600; }
+  .servings-value::before { content: "Serves "; font-weight: 400; }
+
+  .ingredients li {
+    padding: 2pt 0;
+    border-bottom: 0;
+    font-size: 10.5pt;
+    break-inside: avoid;
+  }
+  .ingredients .q { flex-basis: 60pt; }
+
+  .steps li {
+    padding: 0 0 8pt 22pt;
+    font-size: 10.5pt;
+    color: #000;
+    break-inside: avoid;
+  }
+  .steps li::before {
+    width: 16pt;
+    height: 16pt;
+    border: 1pt solid #000;
+    background: #fff;
+    color: #000;
+    font-size: 8pt;
+  }
+  .steps li .t-tag {
+    border: 1pt solid #999;
+    background: #fff;
+    color: #000;
+    font-size: 8pt;
+  }
+
+  /* a book page holds ten recipes: keep each one whole where it fits */
+  .recipe {
+    padding: 0 0 12pt;
+    border-bottom: 0;
+    break-inside: avoid;
+  }
+  .recipe-top h2 { font-size: 14pt; }
+  .recipe-top h2 a { color: #000; text-decoration: none; }
+  .recipe-kind {
+    border: 1pt solid #000;
+    background: #fff;
+    color: #000;
+    font-size: 8pt;
+  }
+  .recipe-local,
+  .recipe-blurb { color: #000; font-size: 10pt; }
+  .recipe-ing,
+  .recipe-steps { font-size: 10.5pt; gap: 3pt; }
+
+  a { color: #000; text-decoration: none; }
+  h1, h2, h3 { break-after: avoid; }
+}
