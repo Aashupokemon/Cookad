@@ -101,7 +101,7 @@ salt. The list lives under the pantry, is saved in `localStorage` under `cookad.
 line can be removed on its own or cleared in full. A row whose missing lines are all on the list
 shows "On the shopping list" instead of the button.
 
-Each line carries the shops it can be ordered from — Blinkit, Zepto, BigBasket and JioMart — as a
+Each line carries the shops it can be ordered from — Blinkit, Zepto, BigBasket and DMart Ready — as a
 link that opens that shop's own search for the item. The amount is dropped from the search
 (`1/4 cup urad dal, soaked` searches `urad dal`), and the query is a plain link: the site places no
 order, takes no payment and talks to no store. The links open in a new tab.

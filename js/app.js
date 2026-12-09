@@ -2726,7 +2726,7 @@
     { name: 'Blinkit', href: function (q) { return 'https://blinkit.com/s/?q=' + encodeURIComponent(q); } },
     { name: 'Zepto', href: function (q) { return 'https://www.zepto.com/search?query=' + encodeURIComponent(q); } },
     { name: 'BigBasket', href: function (q) { return 'https://www.bigbasket.com/ps/?q=' + encodeURIComponent(q); } },
-    { name: 'JioMart', href: function (q) { return 'https://www.jiomart.com/search?q=' + encodeURIComponent(q); } }
+    { name: 'DMart Ready', href: function (q) { return 'https://www.dmart.in/search?searchTerm=' + encodeURIComponent(q); } }
   ];
 
   var SHOP_UNITS = ['g', 'kg', 'ml', 'l', 'litre', 'litres', 'cup', 'cups', 'tbsp', 'tsp', 'tin', 'tins',
