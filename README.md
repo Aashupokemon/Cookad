@@ -101,6 +101,11 @@ salt. The list lives under the pantry, is saved in `localStorage` under `cookad.
 line can be removed on its own or cleared in full. A row whose missing lines are all on the list
 shows "On the shopping list" instead of the button.
 
+The same button sits under the ingredients on a book recipe page, so a recipe can be shopped for
+without a trip to the pantry first. Both read `missingFromLines()` — one function scores a recipe's
+parsed ingredients against the pantry — so the ranking and a recipe page cannot disagree. When the
+pantry already covers a recipe, the page says so instead of showing a button.
+
 ## Printing
 
 A recipe prints as a plain sheet: the dish name, its ingredients and its steps, black on white.

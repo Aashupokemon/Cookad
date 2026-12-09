@@ -1789,6 +1789,11 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 .recipe-head .chips { margin-top: 12px; }
 .book-page--single .layout { margin: 20px 0 4px; gap: 34px; }
 
+/* the one-press shopping list button under a recipe's ingredients */
+.recipe-shop { margin-top: 16px; }
+.recipe-shop-note { margin: 8px 0 0; }
+.recipe-shop-note:empty { display: none; }
+
 @media (max-width: 760px) {
   .book-page--single .layout { grid-template-columns: 1fr; gap: 26px; }
 }

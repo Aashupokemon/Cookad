@@ -2364,6 +2364,25 @@
     return ref ? ref.dish.name : 'another dish';
   }
 
+  /* the same missing lines the pantry ranking works out, for this one recipe */
+  function recipeShopHTML(dish) {
+    var score = missingFromLines(dish.ingredients);
+
+    if (!score.missing.length) {
+      return '<p class="recipe-shop-note small-note">Every ingredient is in your pantry, so there is nothing to buy.</p>';
+    }
+
+    var onList = score.missing.filter(shopHas).length;
+    var all = onList === score.missing.length;
+
+    return '<button class="btn btn--ghost btn--small recipe-shop" type="button" id="recipeShop"' +
+        (all ? ' disabled' : '') +
+        ' aria-label="Add the ' + score.missing.length + ' missing ingredients for ' + esc(dish.name) + ' to the shopping list">' +
+        (all ? 'On the shopping list' : 'Add ' + score.missing.length + (score.missing.length === 1 ? ' item' : ' items') + ' to the shopping list') +
+      '</button>' +
+      '<p class="recipe-shop-note small-note" id="recipeShopNote" role="status" tabindex="-1"></p>';
+  }
+
   function renderBookRecipe(bookKey, pageId, slug) {
     var ref = findBookRecipe(bookKey, pageId, slug);
     if (!ref) { location.hash = '#/' + bookKey; return; }
@@ -2395,6 +2414,7 @@
             '<section>' +
               '<div class="pane-head"><h2 class="block-title">Ingredients</h2>' + servingsHTML(cookable) + '</div>' +
               ingredientsHTML(cookable, servings) +
+              recipeShopHTML(dish) +
             '</section>' +
             '<section>' +
               '<h2 class="block-title">Method</h2>' +
@@ -2419,6 +2439,32 @@
 
     wireServings(cookable);
     wireTopBar();
+
+    var shopButton = document.getElementById('recipeShop');
+    if (shopButton) {
+      shopButton.addEventListener('click', function () {
+        var note = document.getElementById('recipeShopNote');
+        var added = 0;
+
+        missingFromLines(dish.ingredients).missing.forEach(function (line) {
+          if (shopAdd(line)) added++;
+        });
+
+        if (note) {
+          note.innerHTML = (added
+            ? added + (added === 1 ? ' ingredient' : ' ingredients') + ' added to your shopping list. '
+            : 'Those ingredients are already on your list. ') +
+            '<a class="inline-link" href="#/pantry">See the list</a>';
+        }
+
+        var fresh = missingFromLines(dish.ingredients);
+        if (fresh.missing.filter(shopHas).length === fresh.missing.length) {
+          shopButton.disabled = true;
+          shopButton.textContent = 'On the shopping list';
+          if (note) note.focus();
+        }
+      });
+    }
 
     keyHandler = function (event) {
       if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
@@ -2638,25 +2684,37 @@
         (all ? ' disabled' : '') + '>' + label + '</button>';
   }
 
+  function pantryEntries() {
+    return loadPantry().map(pantryNormalise).filter(Boolean);
+  }
+
+  /* the one place ingredients are scored against the pantry. The ranking, the
+     shopping list and a recipe page all come through here, so they agree. */
+  function missingFromLines(lines, entries) {
+    var list = entries || pantryEntries();
+    var missing = [];
+    var covered = 0;
+
+    (lines || []).forEach(function (part) {
+      var tokens = pantryTokens(part.i);
+      var kept = list.some(function (entry) { return pantryCovers(entry, tokens); });
+      if (kept) covered++;
+      else missing.push(ingredientText(part));
+    });
+
+    return { missing: missing, covered: covered, total: (lines || []).length };
+  }
+
   /* every book recipe scored against the pantry: fewest missing first */
   function rankByPantry() {
-    var entries = loadPantry().map(pantryNormalise).filter(Boolean);
+    var entries = pantryEntries();
     var rows = [];
 
     eachBookDish(function (dish, page, bookKey) {
-      var missing = [];
-      var covered = 0;
-
-      dish.ingredients.forEach(function (part) {
-        var tokens = pantryTokens(part.i);
-        var kept = entries.some(function (entry) { return pantryCovers(entry, tokens); });
-        if (kept) covered++;
-        else missing.push(ingredientText(part));
-      });
-
+      var score = missingFromLines(dish.ingredients, entries);
       rows.push({
         dish: dish, page: page, bookKey: bookKey,
-        missing: missing, covered: covered, total: dish.ingredients.length
+        missing: score.missing, covered: score.covered, total: score.total
       });
     });
 
