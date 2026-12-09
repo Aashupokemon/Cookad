@@ -2430,8 +2430,10 @@
   /* what is in the kitchen is a list of ingredient phrases. It is matched
      against the parsed book ingredients, so nothing new is authored here. */
   var PANTRY_KEY = 'cookad.pantry.v1';
+  var SHOP_KEY = 'cookad.shop.v1';
   var PANTRY_SHOWN = 24;
   var pantry = null;
+  var shop = null;
   var pantryStapleCache = null;
 
   function pantryNormalise(text) {
@@ -2546,6 +2548,93 @@
     savePantry();
   }
 
+  /* ---------- the shopping list ----------
+     The missing lines the ranking already works out are what goes on the list,
+     so nothing is authored twice. It is one list of strings in localStorage. */
+
+  function loadShop() {
+    if (shop) return shop;
+    shop = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem(SHOP_KEY));
+      if (Array.isArray(raw)) {
+        shop = raw.filter(function (item) { return typeof item === 'string' && item.trim(); });
+      }
+    } catch (e) {}
+    return shop;
+  }
+
+  function saveShop() {
+    try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (e) {}
+  }
+
+  function shopHas(line) {
+    var key = pantryNormalise(line);
+    return loadShop().some(function (item) { return pantryNormalise(item) === key; });
+  }
+
+  function shopAdd(line) {
+    var clean = String(line).trim().replace(/\s+/g, ' ');
+    if (!clean || shopHas(clean)) return false;
+    shop = loadShop();
+    shop.push(clean);
+    saveShop();
+    return true;
+  }
+
+  function shopRemove(line) {
+    var key = pantryNormalise(line);
+    shop = loadShop().filter(function (item) { return pantryNormalise(item) !== key; });
+    saveShop();
+  }
+
+  function shopListHTML() {
+    var items = loadShop();
+    if (!items.length) {
+      return '<li class="shop-empty">Nothing on the list yet. Add the missing ingredients from a recipe.</li>';
+    }
+    return items.map(function (item) {
+      return '<li class="shop-item"><span>' + esc(item) + '</span>' +
+          '<button type="button" data-shop-remove="' + esc(item) + '" aria-label="Remove ' + esc(item) + ' from the shopping list">&times;</button></li>';
+    }).join('');
+  }
+
+  function paintShop() {
+    var list = document.getElementById('shopList');
+    if (list) list.innerHTML = shopListHTML();
+
+    var items = loadShop();
+    var count = document.getElementById('shopCount');
+    if (count) count.textContent = items.length ? items.length + (items.length === 1 ? ' item' : ' items') : '';
+
+    var clear = document.getElementById('shopClear');
+    if (clear) clear.hidden = !items.length;
+  }
+
+  function findPantryRow(bookKey, pageId, slug) {
+    var rows = rankByPantry();
+    for (var i = 0; i < rows.length; i++) {
+      if (rows[i].bookKey === bookKey && rows[i].page.id === pageId && rows[i].dish.slug === slug) return rows[i];
+    }
+    return null;
+  }
+
+  /* the button on a row: what is still missing, and whether it is already on
+     the list */
+  function shopButtonHTML(row) {
+    var onList = row.missing.filter(shopHas).length;
+    var all = onList === row.missing.length;
+    var label = all
+      ? 'On the shopping list'
+      : 'Add ' + row.missing.length + (row.missing.length === 1 ? ' item' : ' items') + ' to the list';
+    return '<button class="pantry-add-list" type="button"' +
+        ' data-shop-book="' + row.bookKey + '"' +
+        ' data-shop-page="' + esc(row.page.id) + '"' +
+        ' data-shop-slug="' + esc(row.dish.slug) + '"' +
+        ' aria-label="Add the ' + row.missing.length + ' missing ingredients for ' + esc(row.dish.name) + ' to the shopping list"' +
+        (all ? ' disabled' : '') + '>' + label + '</button>';
+  }
+
   /* every book recipe scored against the pantry: fewest missing first */
   function rankByPantry() {
     var entries = loadPantry().map(pantryNormalise).filter(Boolean);
@@ -2601,6 +2690,7 @@
             ? '<p class="pantry-missing">Every ingredient is in your list.</p>'
             : '<p class="pantry-missing">Missing: ' + esc(row.missing.slice(0, 4).join(', ')) +
                 (row.missing.length > 4 ? ' and ' + (row.missing.length - 4) + ' more' : '') + '</p>') +
+          (ready ? '' : shopButtonHTML(row)) +
         '</div>' +
         '<span class="pantry-badge' + (ready ? ' pantry-badge--ready' : '') + '">' +
           (ready ? 'Ready to cook' : row.missing.length + ' missing') +
@@ -2652,6 +2742,7 @@
           '<p class="page-lede">Tick the staples you keep or type anything else. The two books are ranked by how few ingredients stand between you and dinner.</p>' +
         '</header>' +
         '<div class="pantry">' +
+          '<div class="pantry-side">' +
           '<section class="pantry-tools">' +
             '<h2 class="block-title">In the kitchen</h2>' +
             '<form class="pantry-add" id="pantryForm">' +
@@ -2671,11 +2762,21 @@
             '</fieldset>' +
             '<button class="link" type="button" id="pantryClear">Clear the pantry</button>' +
           '</section>' +
+          '<section class="pantry-tools pantry-shop" aria-labelledby="shopTitle">' +
+            '<div class="pantry-shop-head">' +
+              '<h2 class="block-title" id="shopTitle">Shopping list</h2>' +
+              '<span class="pantry-shop-count" id="shopCount"></span>' +
+            '</div>' +
+            '<ul class="shop-list" id="shopList">' + shopListHTML() + '</ul>' +
+            '<button class="link" type="button" id="shopClear">Clear the list</button>' +
+          '</section>' +
+          '</div>' +
           '<section class="pantry-results">' +
             '<div class="pantry-results-head">' +
               '<h2 class="block-title">Closest recipes</h2>' +
               '<p class="small-note" id="pantryCount"></p>' +
             '</div>' +
+            '<p class="pantry-status" id="pantryStatus" role="status" tabindex="-1"></p>' +
             '<ol class="pantry-list" id="pantryList"></ol>' +
           '</section>' +
         '</div>' +
@@ -2684,6 +2785,7 @@
 
     wireTopBar();
     paintPantryResults();
+    paintShop();
 
     var form = document.getElementById('pantryForm');
     var input = document.getElementById('pantryInput');
@@ -2716,6 +2818,50 @@
       pantry = [];
       savePantry();
       refreshPantry();
+    });
+
+    /* a row's missing ingredients go on the list in one press */
+    document.getElementById('pantryList').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-shop-book]');
+      if (!button) return;
+
+      var row = findPantryRow(button.getAttribute('data-shop-book'), button.getAttribute('data-shop-page'), button.getAttribute('data-shop-slug'));
+      if (!row) return;
+
+      var added = 0;
+      row.missing.forEach(function (line) { if (shopAdd(line)) added++; });
+
+      paintShop();
+      paintPantryResults();
+
+      var status = document.getElementById('pantryStatus');
+      if (status) {
+        status.textContent = added
+          ? added + (added === 1 ? ' ingredient' : ' ingredients') + ' added to your shopping list.'
+          : 'Those ingredients are already on your list.';
+      }
+
+      /* the row is redrawn, so put the keyboard back on it */
+      var again = document.querySelector('[data-shop-book="' + row.bookKey + '"][data-shop-page="' + row.page.id + '"][data-shop-slug="' + row.dish.slug + '"]');
+      if (again && !again.disabled) again.focus();
+      else if (status) status.focus();
+    });
+
+    document.getElementById('shopList').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-shop-remove]');
+      if (!button) return;
+      shopRemove(button.getAttribute('data-shop-remove'));
+      paintShop();
+      paintPantryResults();
+    });
+
+    document.getElementById('shopClear').addEventListener('click', function () {
+      shop = [];
+      saveShop();
+      paintShop();
+      paintPantryResults();
+      var status = document.getElementById('pantryStatus');
+      if (status) status.textContent = 'Shopping list cleared.';
     });
   }
 

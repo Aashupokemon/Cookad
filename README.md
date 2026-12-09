@@ -79,6 +79,15 @@ chillies` needs both words). Rows show the count kept, the ingredients still mis
 "Ready to cook" badge at zero; each name links to its recipe page. Nothing is authored for the
 matcher beyond the page itself.
 
+### The shopping list
+
+Each row has a button that puts its missing ingredients on a shopping list — the same lines the
+ranking already works out, amounts included, so a dish with "1 bunch dill" missing reads as
+"Add 1 item to the list". Repeated lines go on once, so three dishes that all need salt add one
+salt. The list lives under the pantry, is saved in `localStorage` under `cookad.shop.v1`, and each
+line can be removed on its own or cleared in full. A row whose missing lines are all on the list
+shows "On the shopping list" instead of the button.
+
 ## Printing
 
 A recipe prints as a plain sheet: the dish name, its ingredients and its steps, black on white.
