@@ -21,6 +21,44 @@
   var COOK_KEY = 'cookad.cook.v1';
   var BASE_TITLE = document.title;
 
+  /* ---------- theme ----------
+     The Christmas theme is on by default in December and can be switched
+     either way; the choice is kept on this device. */
+
+  var THEME_KEY = 'cookad.theme.v1';
+  var THEME_COLORS = { christmas: '#f7f3ea', classic: '#fbf7ef' };
+
+  function storedTheme() {
+    try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; }
+  }
+
+  function themeIsChristmas() {
+    var saved = storedTheme();
+    if (saved === 'christmas') return true;
+    if (saved === 'classic') return false;
+    return new Date().getMonth() === 11;
+  }
+
+  function applyTheme() {
+    var on = themeIsChristmas();
+    document.documentElement.setAttribute('data-theme', on ? 'christmas' : 'classic');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', on ? THEME_COLORS.christmas : THEME_COLORS.classic);
+    var button = document.getElementById('themeBtn');
+    if (!button) return;
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-label', on
+      ? 'Christmas theme is on. Switch to the classic theme'
+      : 'Christmas theme is off. Switch to the Christmas theme');
+    var label = button.querySelector('.theme-btn-label');
+    if (label) label.textContent = on ? 'Christmas' : 'Classic';
+  }
+
+  function toggleTheme() {
+    try { localStorage.setItem(THEME_KEY, themeIsChristmas() ? 'classic' : 'christmas'); } catch (e) { /* private mode */ }
+    applyTheme();
+  }
+
   var state = { mode: 'skeleton', step: 0, justCooked: null, meal: 'all', drink: 'all', diet: 'all', servings: {}, cookHref: null };
 
   /* where each book page was left, so coming back from a recipe keeps the place */
@@ -154,9 +192,9 @@
   /* ---------- top bar ---------- */
 
   var MENU_PAGES = [
-    { id: 'pantry', label: 'Pantry matcher', href: '#/pantry' },
     { id: 'india', label: 'India, state by state', href: '#/india' },
     { id: 'world', label: 'The world, country by country', href: '#/world' },
+    { id: 'pantry', label: 'Pantry matcher', href: '#/pantry' },
     { id: 'about', label: 'About', href: '#/about' },
     { id: 'vision', label: 'Vision & mission', href: '#/vision' },
     { id: 'contact', label: 'Contact us', href: '#/contact' },
@@ -180,6 +218,10 @@
             '<span class="nav-label-full">Paint your recipe</span>' +
             '<span class="nav-label-short" aria-hidden="true">Paint</span>' +
           '</a>' +
+          '<button class="theme-btn" type="button" id="themeBtn" aria-pressed="false">' +
+            '<span class="theme-dot" aria-hidden="true"></span>' +
+            '<span class="theme-btn-label">Christmas</span>' +
+          '</button>' +
           '<div class="menu">' +
             '<button class="menu-btn' + (isMenuPage(active) ? ' is-page' : '') + '" type="button" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-controls="menuList">' +
               'Menu <span class="caret" aria-hidden="true">&#9662;</span>' +
@@ -210,6 +252,10 @@
   }
 
   function wireTopBar() {
+    var themeBtn = document.getElementById('themeBtn');
+    if (themeBtn) themeBtn.addEventListener('click', toggleTheme);
+    applyTheme();
+
     var parts = menuParts();
     if (!parts) return;
     var button = parts.button;
@@ -302,11 +348,15 @@
   ];
 
   function dishesFor(meal, drink) {
-    return DISHES.filter(function (dish) {
+    var list = DISHES.filter(function (dish) {
       if (meal !== 'all' && (dish.meals || []).indexOf(meal) < 0) return false;
       if (meal === 'drinks' && drink !== 'all' && dish.drink !== drink) return false;
       if (state.diet !== 'all' && (dish.diet || 'nonveg') !== state.diet) return false;
       return true;
+    });
+    /* the Indian kitchen leads the grid; the rest keep their order */
+    return list.sort(function (a, b) {
+      return (a.country === 'India' ? 0 : 1) - (b.country === 'India' ? 0 : 1);
     });
   }
 
@@ -386,22 +436,23 @@
   }
 
   function renderBrowse() {
-    var maxSteps = Math.max.apply(null, DISHES.map(function (dish) { return dish.skeleton.steps.length; }));
+    var indiaCount = INDIA_STATES.reduce(function (n, page) { return n + page.dishes.length; }, 0);
 
     app.innerHTML =
       topBar('home') +
       '<div class="site">' +
         '<header class="masthead">' +
           '<div>' +
-            '<h1 class="masthead-title">A whole world,<br>one short recipe at a time.</h1>' +
-            '<p class="tagline">From breakfast to the last cold drink. Every recipe has a short version and a soul.</p>' +
+            '<h1 class="masthead-title">India\u2019s kitchen,<br>one short recipe at a time.</h1>' +
+            '<p class="tagline">From a Kerala breakfast to a Goan dinner. Every recipe has a short version and a soul.</p>' +
           '</div>' +
           '<p class="masthead-note">Cook the <strong>Skeleton</strong> for dinner.<br>Read the <strong>Soul</strong> to know why it works.</p>' +
         '</header>' +
         '<div class="sunline">' +
-          '<span class="pill pill--tomato"><b>' + DISHES.length + '</b> dishes</span>' +
-          '<span class="pill pill--herb"><b>≤ ' + maxSteps + '</b> steps each</span>' +
+          '<span class="pill pill--tomato"><b>' + INDIA_STATES.length + '</b> states &amp; UTs</span>' +
+          '<span class="pill pill--herb"><b>' + indiaCount + '</b> Indian recipes</span>' +
           '<a class="pill pill--link" href="#/india">India by state &rarr;</a>' +
+          '<a class="pill pill--link" href="#/pantry">Pantry matcher &rarr;</a>' +
           '<a class="pill pill--link" href="#/world">World by country &rarr;</a>' +
           '<a class="pill pill--link" href="#/play">Cook-along game &rarr;</a>' +
           '<a class="pill pill--link" href="#/create">Design a cuisine &rarr;</a>' +
@@ -2691,8 +2742,10 @@
         '<p>The short version. The fewest ingredients and the fewest steps that still put the right dish on the table on a Tuesday. No garnish you will throw away, no ingredient you have to hunt for.</p>' +
         '<h2>The soul</h2>' +
         '<p>Everything that makes the dish taste like the place it came from: the order, the heat, the thing you do that looks optional and is not. Plus what to substitute when something is missing.</p>' +
-        '<h2>Eight kitchens to start</h2>' +
-        '<p>China, Thailand, Tunisia, India, Mexico, Italy, South Korea and Nigeria. Dishes are labelled by region rather than called &ldquo;authentic&rdquo; &mdash; there is no single true version of a dish, only the one a cook learned.</p>' +
+        '<h2>India first</h2>' +
+        '<p>The Indian kitchen is the heart of this book: 36 states and union territories, ten recipes on every page, from a Kerala breakfast to a Goan dinner. Dishes are labelled by state or region rather than called &ldquo;authentic&rdquo; &mdash; there is no single true version of a dish, only the one a cook learned.</p>' +
+        '<h2>Then the world</h2>' +
+        '<p>Twelve more kitchens sit beside it &mdash; China, Thailand, Tunisia, Mexico, Italy, South Korea, Nigeria and others &mdash; in the same short form, so an Indian cook can try a neighbour\u2019s dinner without a project.</p>' +
       '</section>');
 
     wireTopBar();
@@ -2899,6 +2952,7 @@
 
   window.addEventListener('hashchange', route);
 
+  applyTheme();
   if (!location.hash) location.replace('#/');
   route();
 })();

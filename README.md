@@ -1,8 +1,11 @@
 # Cook-ad
 
-Cook-ad is the world's recipes, shortened. It's a small static web app that strips a recipe
+Cook-ad is India's recipes, shortened. It's a small static web app that strips a recipe
 down to what you actually need: the skeleton to cook from, the soul of the dish, and the swaps
 that still keep it honest — plus a shop-ready ingredient list and a timer you can cook along with.
+
+The Indian kitchen comes first: 36 states and union territories, ten recipes on every page. A
+world book of twelve countries sits beside it in the same short form.
 
 Everything runs in the browser: plain HTML, CSS and JavaScript, no build step, no backend,
 no accounts. Taste preferences, saved cuisines, best game scores and an in-progress cook session
@@ -75,6 +78,13 @@ entry appears in it, with plural and prefix tolerance (`chilli` covers `dried re
 chillies` needs both words). Rows show the count kept, the ingredients still missing and a
 "Ready to cook" badge at zero; each name links to its recipe page. Nothing is authored for the
 matcher beyond the page itself.
+
+## Christmas theme
+
+The top bar has a theme button. The Christmas theme is on by default in December and can be
+switched either way at any time; the choice is saved in `localStorage` under `cookad.theme.v1`.
+It is a set of token overrides on `html[data-theme="christmas"]` in `css/styles.css` — pine ink,
+cream paper, holly red and gold — so every screen follows it without its own rules.
 
 ## Data checks
 

@@ -16,6 +16,44 @@
   --shadow-card: 0 1px 2px rgba(23, 20, 15, .05), 0 16px 34px -26px rgba(23, 20, 15, .55);
 }
 
+/* ---------- christmas theme ----------
+   Pine ink on cream paper, holly red and a little gold. The theme is a set of
+   token overrides, so every screen follows it without its own rules. */
+html[data-theme="christmas"] {
+  --bg: #f7f3ea;
+  --paper: #fffdf8;
+  --ink: #14251c;
+  --muted: #5c6b60;
+  --line: rgba(20, 37, 28, 0.15);
+  --tomato: #b3261e;
+  --tomato-soft: #fbe9e6;
+  --saffron: #c99a2e;
+  --herb: #1f6b43;
+  --herb-soft: #e6f0e7;
+}
+
+html[data-theme="christmas"] body {
+  background:
+    radial-gradient(circle at 10% 6%, rgba(179, 38, 30, .06), transparent 46%),
+    radial-gradient(circle at 90% 3%, rgba(31, 107, 67, .08), transparent 44%),
+    var(--bg);
+}
+
+html[data-theme="christmas"] .topbar {
+  background: rgba(247, 243, 234, .93);
+  border-bottom: 2px solid var(--saffron);
+}
+
+html[data-theme="christmas"] .masthead-title::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 3px;
+  margin-top: 16px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--tomato), var(--saffron), var(--herb));
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; }
@@ -828,6 +866,29 @@ input[type="range"]::-moz-range-thumb {
 }
 .menu-btn:hover { background: #f7f1e7; }
 .menu-btn.is-page { background: var(--tomato-soft); border-color: transparent; color: var(--tomato); }
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.theme-btn:hover { background: #f7f1e7; }
+.theme-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.theme-btn[aria-pressed="true"] { border-color: transparent; background: var(--herb-soft); color: var(--herb); }
+.theme-btn[aria-pressed="true"] .theme-dot { background: var(--tomato); }
+
 .menu-btn .caret { font-size: 11px; opacity: .7; }
 .menu-btn[aria-expanded="true"] .caret { transform: rotate(180deg); }
 
@@ -1290,9 +1351,12 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   .home-tab { padding-left: 10px; }
   .home-tab-label { font-size: 13.5px; }
   .topnav { gap: 4px; }
-  .topnav-link, .menu-btn { padding: 8px 11px; font-size: 12.5px; }
+  .topnav-link, .menu-btn, .theme-btn { padding: 8px 11px; font-size: 12.5px; }
   .nav-label-full { display: none; }
   .nav-label-short { display: inline; }
+  /* the dot alone carries the theme button; its aria-label names it */
+  .theme-btn-label { display: none; }
+  .theme-btn { padding: 8px 10px; }
 }
 
 /* ---------- the India book ---------- */
