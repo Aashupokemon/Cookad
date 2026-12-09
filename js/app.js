@@ -599,7 +599,9 @@
     return '<ul class="ingredients" id="ingredientList">' + ingredientItemsHTML(dish, servings) + '</ul>';
   }
 
-  function wireServings(dish) {
+  /* onChange runs after a serving change has been drawn, so the parts that
+     depend on the amounts (the shopping list button) can redraw too */
+  function wireServings(dish, onChange) {
     var value = document.getElementById('servesValue');
     if (!value) return;
 
@@ -619,6 +621,7 @@
       if (cookList) cookList.innerHTML = ingredientItemsHTML(dish, n);
       var cookServes = document.getElementById('cookServes');
       if (cookServes) cookServes.textContent = n;
+      if (onChange) onChange(n);
     }
 
     app.querySelectorAll('[data-serve]').forEach(function (button) {
@@ -2338,10 +2341,13 @@
     return { q: '', i: text };
   }
 
-  function ingredientText(part) {
+  /* a line as it reads on the page: with the amount scaled to the servings
+     the cook picked, when a factor is given */
+  function ingredientText(part, factor) {
     if (!part) return '';
     if (typeof part === 'string') return part;
-    return part.q ? part.q + ' ' + part.i : part.i;
+    var q = factor && factor !== 1 ? scaleQty(part.q, factor) : part.q;
+    return q ? q + ' ' + part.i : part.i;
   }
 
   /* steps are prose, so the first duration in a step becomes its timer */
@@ -2442,8 +2448,8 @@
   }
 
   /* the same missing lines the pantry ranking works out, for this one recipe */
-  function recipeShopHTML(dish) {
-    var score = missingFromLines(dish.ingredients);
+  function recipeShopHTML(dish, factor) {
+    var score = missingFromLines(dish.ingredients, null, factor);
 
     if (!score.missing.length) {
       return '<p class="recipe-shop-note small-note">Every ingredient is in your pantry, so there is nothing to buy.</p>';
@@ -2458,6 +2464,37 @@
         (all ? 'On the shopping list' : shopAddLabel(score.missing.length)) +
       '</button>' +
       '<p class="recipe-shop-note small-note" id="recipeShopNote" role="status" tabindex="-1"></p>';
+  }
+
+  /* the list button under the ingredients. The lines it adds carry the amounts
+     for the servings on the page, so a scaled recipe shops for what it says. */
+  function wireRecipeShop(dish, cookable) {
+    var shopButton = document.getElementById('recipeShop');
+    if (!shopButton) return;
+
+    shopButton.addEventListener('click', function () {
+      var note = document.getElementById('recipeShopNote');
+      var factor = servingsFor(cookable) / cookable.serves;
+      var added = 0;
+
+      missingFromLines(dish.ingredients, null, factor).missing.forEach(function (line) {
+        if (shopAdd(line)) added++;
+      });
+
+      if (note) {
+        note.innerHTML = (added
+          ? added + (added === 1 ? ' ingredient' : ' ingredients') + ' added to your shopping list. '
+          : 'Those ingredients are already on your list. ') +
+          '<a class="inline-link" href="#/pantry">See the list</a>';
+      }
+
+      var fresh = missingFromLines(dish.ingredients, null, factor);
+      if (fresh.missing.filter(shopHas).length === fresh.missing.length) {
+        shopButton.disabled = true;
+        shopButton.textContent = 'On the shopping list';
+        if (note) note.focus();
+      }
+    });
   }
 
   function renderBookRecipe(bookKey, pageId, slug) {
@@ -2491,7 +2528,7 @@
             '<section>' +
               '<div class="pane-head"><h2 class="block-title">Ingredients</h2>' + servingsHTML(cookable) + '</div>' +
               ingredientsHTML(cookable, servings) +
-              recipeShopHTML(dish) +
+              '<div class="recipe-shop-box" id="recipeShopBox">' + recipeShopHTML(dish, servings / cookable.serves) + '</div>' +
             '</section>' +
             '<section>' +
               '<h2 class="block-title">Method</h2>' +
@@ -2514,34 +2551,14 @@
         '</article>' +
       '</div>';
 
-    wireServings(cookable);
+    wireServings(cookable, function (n) {
+      var box = document.getElementById('recipeShopBox');
+      if (!box) return;
+      box.innerHTML = recipeShopHTML(dish, n / cookable.serves);
+      wireRecipeShop(dish, cookable);
+    });
     wireTopBar();
-
-    var shopButton = document.getElementById('recipeShop');
-    if (shopButton) {
-      shopButton.addEventListener('click', function () {
-        var note = document.getElementById('recipeShopNote');
-        var added = 0;
-
-        missingFromLines(dish.ingredients).missing.forEach(function (line) {
-          if (shopAdd(line)) added++;
-        });
-
-        if (note) {
-          note.innerHTML = (added
-            ? added + (added === 1 ? ' ingredient' : ' ingredients') + ' added to your shopping list. '
-            : 'Those ingredients are already on your list. ') +
-            '<a class="inline-link" href="#/pantry">See the list</a>';
-        }
-
-        var fresh = missingFromLines(dish.ingredients);
-        if (fresh.missing.filter(shopHas).length === fresh.missing.length) {
-          shopButton.disabled = true;
-          shopButton.textContent = 'On the shopping list';
-          if (note) note.focus();
-        }
-      });
-    }
+    wireRecipeShop(dish, cookable);
 
     keyHandler = function (event) {
       if (event.target && /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
@@ -2694,16 +2711,42 @@
     try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (e) {}
   }
 
+  /* the line as it is written, so the same item at another amount is a
+     different line on the list */
+  function shopLineKey(line) {
+    return String(line).trim().replace(/\s+/g, ' ');
+  }
+
   function shopHas(line) {
-    var key = pantryNormalise(line);
-    return loadShop().some(function (item) { return pantryNormalise(item) === key; });
+    var key = shopLineKey(line);
+    return loadShop().some(function (item) { return shopLineKey(item) === key; });
+  }
+
+  /* the item without its amount: “2 cups soybeans” and “1 cup soybeans” are the
+     same thing to buy, so a new amount replaces the line already on the list */
+  function shopItemKey(line) {
+    return pantryNormalise(shopQuery(line));
   }
 
   function shopAdd(line) {
-    var clean = String(line).trim().replace(/\s+/g, ' ');
-    if (!clean || shopHas(clean)) return false;
-    shop = loadShop();
-    shop.push(clean);
+    var clean = shopLineKey(line);
+    if (!clean) return false;
+
+    var key = shopItemKey(clean);
+    var list = loadShop();
+    var same = list.filter(function (item) { return shopItemKey(item) === key; });
+    if (same.length === 1 && shopLineKey(same[0]) === clean) return false;
+
+    /* the new line takes the old one's place, so the list keeps its order */
+    var next = [];
+    var put = false;
+    list.forEach(function (item) {
+      if (shopItemKey(item) !== key) next.push(item);
+      else if (!put) { next.push(clean); put = true; }
+    });
+    if (!put) next.push(clean);
+
+    shop = next;
     saveShop();
     return true;
   }
@@ -2715,8 +2758,8 @@
   }
 
   function shopRemove(line) {
-    var key = pantryNormalise(line);
-    shop = loadShop().filter(function (item) { return pantryNormalise(item) !== key; });
+    var key = shopLineKey(line);
+    shop = loadShop().filter(function (item) { return shopLineKey(item) !== key; });
     saveShop();
   }
 
@@ -2817,7 +2860,7 @@
 
   /* the one place ingredients are scored against the pantry. The ranking, the
      shopping list and a recipe page all come through here, so they agree. */
-  function missingFromLines(lines, entries) {
+  function missingFromLines(lines, entries, factor) {
     var list = entries || pantryEntries();
     var missing = [];
     var covered = 0;
@@ -2826,7 +2869,7 @@
       var tokens = pantryTokens(part.i);
       var kept = list.some(function (entry) { return pantryCovers(entry, tokens); });
       if (kept) covered++;
-      else missing.push(ingredientText(part));
+      else missing.push(ingredientText(part, factor));
     });
 
     return { missing: missing, covered: covered, total: (lines || []).length };

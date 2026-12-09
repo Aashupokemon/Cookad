@@ -96,10 +96,14 @@ matcher beyond the page itself.
 
 Each row has a button that puts its missing ingredients on a shopping list — the same lines the
 ranking already works out, amounts included, so a dish with "1 bunch dill" missing reads as
-"Add 1 item to the list". Repeated lines go on once, so three dishes that all need salt add one
-salt. The list lives under the pantry, is saved in `localStorage` under `cookad.shop.v1`, and each
+"Add 1 item to the shopping list". Repeated lines go on once, so three dishes that all need salt add
+one salt. The list lives under the pantry, is saved in `localStorage` under `cookad.shop.v1`, and each
 line can be removed on its own or cleared in full. A row whose missing lines are all on the list
 shows "On the shopping list" instead of the button.
+
+A recipe page adds the amounts for the servings on the page. Press + twice to cook for six and the
+list takes "3 cups cooked short-grain rice", not the four-serving "2 cups". Press add again at a new
+size and the new amount takes the old line's place, so one item never sits on the list twice.
 
 Each line carries the shops it can be ordered from — Blinkit, Zepto, BigBasket and DMart Ready — as a
 link that opens that shop's own search for the item. The amount is dropped from the search
