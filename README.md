@@ -95,11 +95,18 @@ cream paper, holly red and gold — so every screen follows it without its own r
 
 ## Data checks
 
-`node scripts/validate-books.js` checks the books before they can reach the site: 36 Indian pages
-and 12 countries at ten recipes each, unique page ids and recipe addresses, and a name, kind,
-blurb, ingredients and steps on every recipe. It prints every problem it finds and exits 1, and
-`.github/workflows/validate-books.yml` runs it on every push so a half-finished recipe fails the
-build instead of the page.
+`node scripts/validate-books.js` checks the data before it can reach the site.
+
+For the books: 36 Indian pages and 12 countries at ten recipes each, unique page ids and recipe
+addresses, and a name, kind, blurb, ingredients and steps on every recipe.
+
+For the twelve curated dishes in `js/data.js`: a usable id, a diet of `veg` or `nonveg`, known
+meal tags (and a `hot` or `cold` drink tag on drinks), whole numbers for minutes and serves, three
+taste values from 0 to 100, a photo that exists in `assets/img/`, and a skeleton, soul cards and
+swaps that are all filled in.
+
+It prints every problem it finds and exits 1, and `.github/workflows/validate-books.yml` runs it on
+every push so a half-finished recipe fails the build instead of the page.
 
 ## Run it locally
 

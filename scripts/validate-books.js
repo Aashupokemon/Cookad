@@ -1,10 +1,14 @@
 #!/usr/bin/env node
-/* Checks the book data before it can reach the site.
+/* Checks the recipe data before it can reach the site.
 
    The India book is js/india.js (two curated recipes a page) plus
    js/india-extra.js (eight more); the world book is js/world.js. Every page
    must carry ten recipes, and every recipe must be complete, so a missing
    blurb or a half-typed dish fails here instead of on the page.
+
+   The twelve curated dishes in js/data.js are checked too: each one needs its
+   address, its photo, its skeleton, its soul and its swaps, because the browse
+   grid, the dish page and cook mode all read those fields.
 
    Run: node scripts/validate-books.js   (CI runs it on every push)
    Exits 1 and lists every problem it found. */
@@ -23,6 +27,12 @@ const INDIA_EXTRA = 8;
 const INDIA_PER_PAGE = INDIA_CURATED + INDIA_EXTRA;
 const WORLD_PAGES = 12;
 const WORLD_PER_PAGE = 10;
+const DISH_COUNT = 12;
+
+const MEALS = ['breakfast', 'brunch', 'lunch', 'dinner', 'snacks', 'drinks'];
+const DIETS = ['veg', 'nonveg'];
+const DRINKS = ['hot', 'cold'];
+const TASTE_KEYS = ['spice', 'salt', 'sweet'];
 
 const problems = [];
 
@@ -43,6 +53,8 @@ function loadWindow(file) {
 }
 
 const filled = (value) => typeof value === 'string' && value.trim().length > 0;
+const isNumber = (value) => typeof value === 'number' && isFinite(value);
+const isCount = (value) => isNumber(value) && value > 0 && Math.round(value) === value;
 
 function slugOf(name) {
   return String(name)
@@ -236,21 +248,176 @@ function checkWorld(list) {
   return recipes;
 }
 
+/* the twelve curated dishes: the browse grid, the dish page and cook mode all
+   read these fields, so a missing photo or an empty soul card is a broken page */
+function checkDish(dish, where) {
+  if (!dish || typeof dish !== 'object') {
+    fail(where, 'is not a dish object');
+    return;
+  }
+
+  const label = where + (filled(dish.dish) ? ' (' + dish.dish + ')' : '');
+
+  if (!filled(dish.id)) {
+    fail(where, 'has no id');
+  } else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(dish.id)) {
+    fail(label, 'id "' + dish.id + '" is not a usable address (use lower-case words joined by hyphens)');
+  }
+
+  ['dish', 'local', 'translit', 'country', 'region', 'flag', 'blurb', 'difficulty'].forEach((field) => {
+    if (!filled(dish[field])) fail(label, 'has no ' + field);
+  });
+
+  if (DIETS.indexOf(dish.diet) < 0) {
+    fail(label, 'diet must be one of ' + DIETS.join(', ') + ' (found ' + JSON.stringify(dish.diet) + ')');
+  }
+
+  if (!Array.isArray(dish.meals) || dish.meals.length === 0) {
+    fail(label, 'has no meals');
+  } else {
+    dish.meals.forEach((meal) => {
+      if (MEALS.indexOf(meal) < 0) fail(label, 'meal "' + meal + '" is not one of ' + MEALS.join(', '));
+    });
+    if (new Set(dish.meals).size !== dish.meals.length) fail(label, 'lists the same meal twice');
+    if (dish.meals.indexOf('drinks') >= 0 && DRINKS.indexOf(dish.drink) < 0) {
+      fail(label, 'is a drink, so drink must be one of ' + DRINKS.join(', '));
+    }
+  }
+
+  if (!isCount(dish.minutes)) fail(label, 'minutes must be a whole number above zero');
+  if (!isCount(dish.serves)) fail(label, 'serves must be a whole number above zero');
+
+  if (!Array.isArray(dish.tags) || dish.tags.length === 0) {
+    fail(label, 'has no tags');
+  } else {
+    dish.tags.forEach((tag, index) => {
+      if (!filled(tag)) fail(label, 'tag ' + (index + 1) + ' is empty');
+    });
+  }
+
+  if (!dish.taste || typeof dish.taste !== 'object') {
+    fail(label, 'has no taste settings');
+  } else {
+    TASTE_KEYS.forEach((key) => {
+      const value = dish.taste[key];
+      if (!isNumber(value) || value < 0 || value > 100) {
+        fail(label, 'taste.' + key + ' must be a number from 0 to 100');
+      }
+    });
+  }
+
+  if (!filled(dish.hero)) {
+    fail(label, 'has no photo');
+  } else if (dish.hero.indexOf('assets/img/') !== 0) {
+    fail(label, 'photo "' + dish.hero + '" is not under assets/img/');
+  } else if (!fs.existsSync(path.join(ROOT, dish.hero))) {
+    fail(label, 'photo "' + dish.hero + '" is not in the repository');
+  }
+
+  if (!dish.skeleton || typeof dish.skeleton !== 'object') {
+    fail(label, 'has no skeleton');
+  } else {
+    const ingredients = dish.skeleton.ingredients;
+    if (!Array.isArray(ingredients) || ingredients.length === 0) {
+      fail(label, 'skeleton has no ingredients');
+    } else {
+      ingredients.forEach((item, index) => {
+        if (!item || typeof item !== 'object') {
+          fail(label, 'skeleton ingredient ' + (index + 1) + ' is not an object');
+          return;
+        }
+        if (typeof item.q !== 'string') fail(label, 'skeleton ingredient ' + (index + 1) + ' has no amount');
+        if (!filled(item.i)) fail(label, 'skeleton ingredient ' + (index + 1) + ' has no item');
+      });
+    }
+
+    const steps = dish.skeleton.steps;
+    if (!Array.isArray(steps) || steps.length === 0) {
+      fail(label, 'skeleton has no steps');
+    } else {
+      steps.forEach((step, index) => {
+        if (!step || typeof step !== 'object') {
+          fail(label, 'skeleton step ' + (index + 1) + ' is not an object');
+          return;
+        }
+        if (!filled(step.t)) fail(label, 'skeleton step ' + (index + 1) + ' is empty');
+        if (step.timer !== undefined && (!isNumber(step.timer) || step.timer <= 0)) {
+          fail(label, 'skeleton step ' + (index + 1) + ' has a timer that is not a positive number of seconds');
+        }
+      });
+    }
+  }
+
+  if (!Array.isArray(dish.soul) || dish.soul.length === 0) {
+    fail(label, 'has no soul cards');
+  } else {
+    dish.soul.forEach((card, index) => {
+      if (!card || typeof card !== 'object') {
+        fail(label, 'soul card ' + (index + 1) + ' is not an object');
+        return;
+      }
+      if (!filled(card.title)) fail(label, 'soul card ' + (index + 1) + ' has no title');
+      if (!filled(card.why)) fail(label, 'soul card ' + (index + 1) + ' has no why');
+    });
+  }
+
+  if (!Array.isArray(dish.swaps) || dish.swaps.length === 0) {
+    fail(label, 'has no swaps');
+  } else {
+    dish.swaps.forEach((swap, index) => {
+      if (!swap || typeof swap !== 'object') {
+        fail(label, 'swap ' + (index + 1) + ' is not an object');
+        return;
+      }
+      ['from', 'to', 'why'].forEach((field) => {
+        if (!filled(swap[field])) fail(label, 'swap ' + (index + 1) + ' has no ' + field);
+      });
+    });
+  }
+}
+
+function checkDishes(list) {
+  if (!Array.isArray(list)) {
+    fail('js/data.js', 'window.DISHES is missing or is not an array');
+    return 0;
+  }
+
+  if (list.length !== DISH_COUNT) {
+    fail('js/data.js', 'has ' + list.length + ' dishes, expected ' + DISH_COUNT);
+  }
+
+  const ids = new Set();
+  list.forEach((dish, index) => {
+    const where = 'dish ' + (index + 1);
+    checkDish(dish, where);
+
+    if (!dish || !filled(dish.id)) return;
+    if (ids.has(dish.id)) fail(where + ' (' + dish.id + ')', 'duplicate dish id "' + dish.id + '"');
+    ids.add(dish.id);
+  });
+
+  return list.length;
+}
+
 const india = loadWindow('js/india.js');
 const indiaExtra = loadWindow('js/india-extra.js');
 const world = loadWindow('js/world.js');
 
+const dishes = loadWindow('js/data.js');
+
+const dishCount = checkDishes(dishes && dishes.DISHES);
 const indiaRecipes = checkIndia(india && india.INDIA_STATES, indiaExtra && indiaExtra.INDIA_EXTRA);
 const worldRecipes = checkWorld(world && world.WORLD_COUNTRIES);
 
 if (problems.length) {
-  console.error('Cook-ad book data is not valid.\n');
+  console.error('Cook-ad recipe data is not valid.\n');
   problems.forEach((problem) => console.error('  - ' + problem));
   console.error('\n' + problems.length + ' problem' + (problems.length === 1 ? '' : 's') + ' found.');
   process.exit(1);
 }
 
-console.log('Cook-ad book data');
+console.log('Cook-ad recipe data');
+console.log('  Dishes ' + dishCount + ' curated dishes, each with a photo, a skeleton, a soul and swaps');
 console.log('  India  ' + INDIA_PAGES + ' pages, ' + indiaRecipes + ' recipes (' + INDIA_PER_PAGE + ' a page)');
 console.log('  World  ' + WORLD_PAGES + ' pages, ' + worldRecipes + ' recipes (' + WORLD_PER_PAGE + ' a page)');
 console.log('  Every page is complete and every recipe has a name, kind, blurb, ingredients and steps.');

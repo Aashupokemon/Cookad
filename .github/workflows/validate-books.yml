@@ -1,11 +1,11 @@
-name: Validate book data
+name: Validate recipe data
 
 on:
   push:
 
 jobs:
-  books:
-    name: Book data
+  data:
+    name: Recipe data
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repository
@@ -16,5 +16,5 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Validate the India and world books
+      - name: Validate the dishes and both books
         run: node scripts/validate-books.js
