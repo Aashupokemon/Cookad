@@ -2455,7 +2455,7 @@
     return '<button class="btn btn--ghost btn--small recipe-shop" type="button" id="recipeShop"' +
         (all ? ' disabled' : '') +
         ' aria-label="Add the ' + score.missing.length + ' missing ingredients for ' + esc(dish.name) + ' to the shopping list">' +
-        (all ? 'On the shopping list' : 'Add ' + score.missing.length + (score.missing.length === 1 ? ' item' : ' items') + ' to the shopping list') +
+        (all ? 'On the shopping list' : shopAddLabel(score.missing.length)) +
       '</button>' +
       '<p class="recipe-shop-note small-note" id="recipeShopNote" role="status" tabindex="-1"></p>';
   }
@@ -2708,6 +2708,12 @@
     return true;
   }
 
+  /* the same words for the same action: the pantry row and the recipe page
+     both label their button from here, so the two cannot drift apart */
+  function shopAddLabel(count) {
+    return 'Add ' + count + (count === 1 ? ' item' : ' items') + ' to the shopping list';
+  }
+
   function shopRemove(line) {
     var key = pantryNormalise(line);
     shop = loadShop().filter(function (item) { return pantryNormalise(item) !== key; });
@@ -2796,7 +2802,7 @@
     var all = onList === row.missing.length;
     var label = all
       ? 'On the shopping list'
-      : 'Add ' + row.missing.length + (row.missing.length === 1 ? ' item' : ' items') + ' to the list';
+      : shopAddLabel(row.missing.length);
     return '<button class="pantry-add-list" type="button"' +
         ' data-shop-book="' + row.bookKey + '"' +
         ' data-shop-page="' + esc(row.page.id) + '"' +
