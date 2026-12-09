@@ -2714,14 +2714,58 @@
     saveShop();
   }
 
+  /* the stores a list line can be ordered from. These are search links into
+     each shop's own site: nothing is ordered or paid for here. */
+  var STORES = [
+    { name: 'Blinkit', href: function (q) { return 'https://blinkit.com/s/?q=' + encodeURIComponent(q); } },
+    { name: 'Zepto', href: function (q) { return 'https://www.zepto.com/search?query=' + encodeURIComponent(q); } },
+    { name: 'BigBasket', href: function (q) { return 'https://www.bigbasket.com/ps/?q=' + encodeURIComponent(q); } },
+    { name: 'JioMart', href: function (q) { return 'https://www.jiomart.com/search?q=' + encodeURIComponent(q); } }
+  ];
+
+  var SHOP_UNITS = ['g', 'kg', 'ml', 'l', 'litre', 'litres', 'cup', 'cups', 'tbsp', 'tsp', 'tin', 'tins',
+    'clove', 'cloves', 'slice', 'slices', 'handful', 'handfuls', 'pinch', 'pinches', 'bunch', 'bunches',
+    'sprig', 'sprigs', 'can', 'cans', 'packet', 'packets', 'piece', 'pieces', 'inch', 'sheet', 'sheets',
+    'stalk', 'stalks', 'head', 'heads', 'pod', 'pods', 'strip', 'strips', 'cube', 'cubes', 'leaf', 'leaves'];
+
+  /* “1/4 cup urad dal, soaked” -> “urad dal”: a shop search wants the item,
+     not the amount the recipe asked for */
+  function shopQuery(line) {
+    var text = String(line).toLowerCase()
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/,.*$/, ' ')
+      .replace(/^to serve\s+/, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    var words = text.split(' ').filter(Boolean);
+    while (words.length && /^[\d/.\-\u00bc-\u00be]+$/.test(words[0])) words.shift();
+    while (words.length && ['a', 'an', 'some', 'half'].indexOf(words[0]) > -1) words.shift();
+    while (words.length && SHOP_UNITS.indexOf(words[0]) > -1) words.shift();
+
+    return words.join(' ').trim() || String(line).trim();
+  }
+
+  function shopBuyHTML(item) {
+    var query = shopQuery(item);
+    return '<p class="shop-buy"><span>Order:</span>' + STORES.map(function (store) {
+      return '<a href="' + store.href(query) + '" target="_blank" rel="noopener noreferrer"' +
+          ' aria-label="Search ' + esc(query) + ' at ' + store.name + ' (opens in a new tab)">' + store.name + '</a>';
+    }).join('') + '</p>';
+  }
+
   function shopListHTML() {
     var items = loadShop();
     if (!items.length) {
       return '<li class="shop-empty">Nothing on the list yet. Add the missing ingredients from a recipe.</li>';
     }
     return items.map(function (item) {
-      return '<li class="shop-item"><span>' + esc(item) + '</span>' +
-          '<button type="button" data-shop-remove="' + esc(item) + '" aria-label="Remove ' + esc(item) + ' from the shopping list">&times;</button></li>';
+      return '<li class="shop-item">' +
+          '<div class="shop-item-main"><span>' + esc(item) + '</span>' +
+            '<button class="shop-remove" type="button" data-shop-remove="' + esc(item) + '" aria-label="Remove ' + esc(item) + ' from the shopping list">&times;</button>' +
+          '</div>' +
+          shopBuyHTML(item) +
+        '</li>';
     }).join('');
   }
 
@@ -2906,6 +2950,7 @@
               '<span class="pantry-shop-count" id="shopCount"></span>' +
             '</div>' +
             '<ul class="shop-list" id="shopList">' + shopListHTML() + '</ul>' +
+            '<p class="small-note shop-note">The order links open that shop\u2019s own search. Cook-ad takes no order and no payment.</p>' +
             '<button class="link" type="button" id="shopClear">Clear the list</button>' +
           '</section>' +
           '</div>' +

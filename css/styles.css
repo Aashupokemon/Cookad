@@ -1645,17 +1645,21 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 .pantry-shop-count { font-size: 12px; color: var(--muted); }
 .shop-list { list-style: none; margin: 0; padding: 0; }
 .shop-item {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 7px 0;
+  display: grid;
+  gap: 2px;
+  padding: 8px 0;
   border-bottom: 1px dashed var(--line);
   font-size: 13.5px;
   line-height: 1.4;
 }
 .shop-item:last-child { border-bottom: 0; }
-.shop-item button {
+.shop-item-main {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.shop-remove {
   flex: 0 0 auto;
   padding: 1px 7px;
   border: 0;
@@ -1666,8 +1670,31 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   line-height: 1.2;
   cursor: pointer;
 }
-.shop-item button:hover { background: var(--tomato-soft); color: var(--tomato); }
+.shop-remove:hover { background: var(--tomato-soft); color: var(--tomato); }
 .shop-empty { font-size: 12.5px; color: var(--muted); }
+
+/* the order links: a search at each shop, opening in its own tab */
+.shop-buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.shop-buy a {
+  color: var(--herb);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.shop-buy a:hover,
+.shop-buy a:focus-visible {
+  color: var(--herb);
+  border-bottom-color: currentColor;
+}
+.shop-note { margin: 4px 0 10px; }
 
 .pantry-add-list {
   margin-top: 8px;
