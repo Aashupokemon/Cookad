@@ -210,9 +210,9 @@
     return '<header class="topbar">' +
       '<div class="topbar-in">' +
         '<a class="brand" href="#/" aria-label="Cook-ad home">Cook-ad<em>.</em></a>' +
-        '<a class="home-tab" href="#/"' + (active === 'home' ? ' aria-current="page"' : '') + '>' +
-          '<span class="home-tab-label">Home</span>' +
-          '<span class="home-tab-note">' + DISHES.length + ' dishes &middot; taste saved on this device</span>' +
+        '<a class="home-tab" href="#/" aria-label="Home"' + (active === 'home' ? ' aria-current="page"' : '') + '>' +
+          '<span class="home-tab-label" aria-hidden="true">Home</span>' +
+          '<span class="home-tab-note" aria-hidden="true">' + DISHES.length + ' dishes &middot; taste saved on this device</span>' +
         '</a>' +
         '<nav class="topnav" aria-label="Main">' +
           '<a class="topnav-link" href="#/paint" aria-label="Paint your recipe"' + (active === 'paint' ? ' aria-current="page"' : '') + '>' +
@@ -1085,6 +1085,7 @@
             '<span style="width:' + pct + '%"></span>' +
           '</div>' +
           '<div class="cook-count">' + (index + 1) + ' / ' + steps.length + '</div>' +
+          '<a class="cook-home" href="#/" aria-label="Home">Home</a>' +
         '</div>' +
 
         '<div class="cook-body">' +
