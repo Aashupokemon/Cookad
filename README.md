@@ -113,6 +113,22 @@ The `@media print` block at the end of `css/styles.css` drops the top bar, the p
 page turns, the buttons, the photo and the taste sliders. The Skeleton pane is printed even when
 the Soul tab is open, and the amounts print for the servings you chose, as "Serves 4".
 
+## Keyboard and screen readers
+
+- A skip link is the first stop on every page. It moves focus to the main content and leaves the
+  address alone, because the address is the router.
+- Every page has one `<main>` and one `<h1>`. A route change names the page in the window title and
+  moves focus to that heading, so a screen reader reads the new page and Tab carries on from it.
+  Two places keep their own focus: the book index jump lands on the dish heading, and a book page
+  reopened where it was left keeps its place.
+- The menu is a `role="menu"`: arrow keys, Home and End move through it, Escape closes it and
+  returns focus to the button.
+- Cook mode is a modal. Tab and Shift+Tab stay inside it, and Escape exits.
+- The paint canvas takes focus. Arrow keys move a visible pointer, Enter or Space draws with the
+  chosen brush or stamp, and the hint under the plate says so.
+- Breadcrumb bars are named, every control has an accessible name, and `scripts/contrast.js` prints
+  the contrast ratio of the text colour pairs in both themes. All pass AA (4.5:1).
+
 ## Christmas theme
 
 The top bar has a theme button. The Christmas theme is on by default in December and can be

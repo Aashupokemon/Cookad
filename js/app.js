@@ -68,6 +68,8 @@
   var keyHandler = null;
   var savedTimer = null;
   var cookSession = readCookSession();
+  var rendered = false;
+  var routeKeepsScroll = false;
 
   function byId(id) {
     for (var i = 0; i < DISHES.length; i++) {
@@ -207,7 +209,8 @@
   }
 
   function topBar(active) {
-    return '<header class="topbar">' +
+    return '<a class="skip-link" href="#main">Skip to content</a>' +
+      '<header class="topbar">' +
       '<div class="topbar-in">' +
         '<a class="brand" href="#/" aria-label="Cook-ad home">Cook-ad<em>.</em></a>' +
         '<a class="home-tab" href="#/" aria-label="Home"' + (active === 'home' ? ' aria-current="page"' : '') + '>' +
@@ -441,7 +444,7 @@
 
     app.innerHTML =
       topBar('home') +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<header class="masthead">' +
           '<div>' +
             '<h1 class="masthead-title">India\u2019s kitchen,<br>one short recipe at a time.</h1>' +
@@ -687,8 +690,8 @@
 
     app.innerHTML =
       topBar('home') +
-      '<div class="site">' +
-        '<nav class="crumbs">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
+        '<nav class="crumbs" aria-label="Breadcrumb">' +
           '<a class="back" href="#/">&larr; All dishes</a>' +
           '<span>' + dish.flag + ' ' + dish.country + '</span>' +
         '</nav>' +
@@ -1136,6 +1139,7 @@
 
     keyHandler = function (event) {
       if (event.key === 'Escape') { exitCook(); return; }
+      if (event.key === 'Tab') { keepFocusInCook(event); return; }
       if (event.target && /INPUT|TEXTAREA|BUTTON/.test(event.target.tagName)) return;
       if (event.key === 'ArrowRight' && !last) { event.preventDefault(); state.step += 1; renderCook(dish); }
       if (event.key === 'ArrowLeft' && state.step > 0) { event.preventDefault(); state.step -= 1; renderCook(dish); }
@@ -1145,6 +1149,26 @@
 
   function exitCook() {
     location.hash = state.cookHref || '#/';
+  }
+
+  /* cook mode calls itself modal, so Tab must not walk into the page behind it */
+  function keepFocusInCook(event) {
+    var nodes = document.querySelectorAll('.cook button, .cook a[href], .cook input, .cook summary');
+    var list = Array.prototype.filter.call(nodes, function (el) {
+      return !el.disabled && el.offsetParent !== null;
+    });
+    if (!list.length) return;
+
+    var first = list[0];
+    var last = list[list.length - 1];
+
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === document.body)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   /* ---------- paint your recipe ---------- */
@@ -1199,16 +1223,20 @@
   function renderPaint() {
     app.innerHTML =
       topBar('paint') +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<header class="page-head">' +
           '<p class="eyebrow">Studio</p>' +
           '<h1>Paint your recipe</h1>' +
           '<p class="page-lede">Describe tonight\u2019s dinner with a plate instead of a paragraph. Draw with the brush, stamp the herbs, name it and save the picture.</p>' +
         '</header>' +
         '<div class="studio">' +
-          '<div class="easel"><canvas id="plate" width="720" height="540" aria-label="Canvas: paint your plate"></canvas></div>' +
+          '<div class="easel">' +
+            '<canvas id="plate" width="720" height="540" tabindex="0" aria-label="Canvas: paint your plate. Use the arrow keys to move the pointer and Enter to draw." aria-describedby="paintHint"></canvas>' +
+            '<div class="easel-pointer" id="easelPointer" hidden aria-hidden="true"></div>' +
+          '</div>' +
           paintToolsHTML() +
         '</div>' +
+        '<p class="small-note" id="paintHint">On a keyboard: tab to the canvas, move the pointer with the arrow keys and press Enter to draw. Undo, clear and download are buttons below the plate.</p>' +
         '<p class="page-foot">Nothing is uploaded. The picture lives in this tab until you download it.</p>' +
       '</div>';
 
@@ -1229,6 +1257,24 @@
     var drawing = false;
     var last = null;
     var undoStack = [];
+    var pointer = document.getElementById('easelPointer');
+    var cursor = { x: W / 2, y: H / 2 };
+    var CURSOR_STEP = 16;
+
+    /* the keyboard pointer: a ring over the plate, so a keyboard user can see
+       where Enter will draw */
+    function showPointer() {
+      if (!pointer) return;
+      pointer.hidden = false;
+      var rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      pointer.style.left = (cursor.x / W) * rect.width + 'px';
+      pointer.style.top = (cursor.y / H) * rect.height + 'px';
+    }
+
+    function hidePointer() {
+      if (pointer) pointer.hidden = true;
+    }
 
     function plate() {
       ctx.clearRect(0, 0, W, H);
@@ -1334,8 +1380,7 @@
       });
     }
 
-    function stampAt(event) {
-      var p = point(event);
+    function stampAtPoint(p) {
       var scale = 12 + size * 0.7;
       if (tool === 'leaf') leaf(p.x, p.y, scale);
       else if (tool === 'chili') chili(p.x, p.y, scale);
@@ -1364,7 +1409,34 @@
         last = point(event);
         stroke(last, { x: last.x + 0.1, y: last.y + 0.1 });
       } else {
-        stampAt(event);
+        stampAtPoint(point(event));
+      }
+    });
+
+    canvas.addEventListener('focus', showPointer);
+    canvas.addEventListener('blur', hidePointer);
+
+    canvas.addEventListener('keydown', function (event) {
+      var moved = true;
+
+      if (event.key === 'ArrowLeft') cursor.x = Math.max(0, cursor.x - CURSOR_STEP);
+      else if (event.key === 'ArrowRight') cursor.x = Math.min(W, cursor.x + CURSOR_STEP);
+      else if (event.key === 'ArrowUp') cursor.y = Math.max(0, cursor.y - CURSOR_STEP);
+      else if (event.key === 'ArrowDown') cursor.y = Math.min(H, cursor.y + CURSOR_STEP);
+      else moved = false;
+
+      if (moved) {
+        event.preventDefault();
+        showPointer();
+        return;
+      }
+
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        snapshot();
+        if (tool === 'brush') stroke(cursor, { x: cursor.x + 0.1, y: cursor.y + 0.1 });
+        else stampAtPoint(cursor);
+        showPointer();
       }
     });
 
@@ -1522,7 +1594,7 @@
 
     app.innerHTML =
       topBar('home') +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<nav class="crumbs"><a class="back" href="#/">&larr; All dishes</a><span>Your kitchen</span></nav>' +
         '<header class="page-head">' +
           '<p class="eyebrow">Create</p>' +
@@ -1679,7 +1751,7 @@
   function renderPlayPick() {
     app.innerHTML =
       topBar('home') +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<header class="page-head">' +
           '<p class="eyebrow">Game</p>' +
           '<h1>Cook-along</h1>' +
@@ -1703,7 +1775,7 @@
     var dish = byId(id);
     app.innerHTML =
       topBar('home') +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<nav class="crumbs"><a class="back" href="#/play">&larr; All games</a><span>' + dish.flag + ' ' + dish.country + '</span></nav>' +
         '<header class="game-head">' +
           '<p class="eyebrow">Cook-along</p>' +
@@ -1971,7 +2043,7 @@
 
     app.innerHTML =
       topBar('home') +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<nav class="crumbs"><a class="back" href="#/mine">&larr; Your kitchen</a></nav>' +
         '<header class="page-head">' +
           '<p class="eyebrow">Your kitchen</p>' +
@@ -2063,7 +2135,7 @@
 
     app.innerHTML =
       topBar(book.key) +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<nav class="crumbs"><a class="back" href="' + book.back.href + '">&larr; ' + book.back.label + '</a>' +
           '<span>' + esc(book.crumbLabel) + '</span></nav>' +
         '<header class="page-head">' +
@@ -2148,7 +2220,7 @@
 
     app.innerHTML =
       topBar(book.key) +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<nav class="crumbs"><a class="back" href="' + base + '">&larr; Contents</a><span>' + esc(book.group(item)) + '</span></nav>' +
         '<article class="book-page' + (dir === 'back' ? ' is-back' : '') + '">' +
           '<header class="book-head">' +
@@ -2179,7 +2251,12 @@
     var pageHref = base + '/' + item.id;
     var target = anchor ? document.getElementById(anchor) : null;
     if (target) scrollToDish(target);
-    else window.scrollTo(0, bookScroll[pageHref] || 0);
+    else {
+      var remembered = bookScroll[pageHref] || 0;
+      window.scrollTo(0, remembered);
+      /* coming back to a page that was left part-read: keep the place */
+      if (remembered) routeKeepsScroll = true;
+    }
     lastBookHash = pageHref;
 
     /* the index jumps inside the page it is already on: no re-render, so the
@@ -2396,8 +2473,8 @@
 
     app.innerHTML =
       topBar(bookKey) +
-      '<div class="site">' +
-        '<nav class="crumbs">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
+        '<nav class="crumbs" aria-label="Breadcrumb">' +
           '<a class="back" href="' + bookPageAnchorHref(bookKey, ref.page.id, dish.slug) + '">&larr; ' + esc(ref.book.title(ref.page)) + '</a>' +
           '<span>' + esc(ref.book.group(ref.page)) + '</span>' +
         '</nav>' +
@@ -2796,7 +2873,7 @@
 
     app.innerHTML =
       topBar('pantry') +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<header class="page-head">' +
           '<p class="eyebrow">The pantry</p>' +
           '<h1>Cook what is already in the kitchen</h1>' +
@@ -3063,7 +3140,7 @@
 
     app.innerHTML =
       topBar('search') +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<header class="page-head">' +
           '<p class="eyebrow">Search</p>' +
           '<h1>Find a recipe</h1>' +
@@ -3110,7 +3187,7 @@
 
   function pageShell(active, eyebrow, title, lede, body) {
     return topBar(active) +
-      '<div class="site">' +
+      '<div class="site" id="main" role="main" tabindex="-1">' +
         '<header class="page-head">' +
           '<p class="eyebrow">' + eyebrow + '</p>' +
           '<h1>' + title + '</h1>' +
@@ -3218,7 +3295,36 @@
 
   /* ---------- router ---------- */
 
+  /* a route change must also name the page and take the keyboard to it,
+     otherwise a screen reader is left on the old page and the tab order
+     starts again at the top of the bar */
+  function afterRoute(firstRun) {
+    if (document.querySelector('.cook')) return;   /* cook mode names and focuses itself */
+
+    var h1 = app.querySelector('h1');
+    /* innerText keeps the space a <br> stands for, textContent does not */
+    var name = h1 ? (h1.innerText || h1.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    document.title = name ? name + ' \u00b7 ' + BASE_TITLE : BASE_TITLE;
+
+    if (firstRun || routeKeepsScroll) {
+      routeKeepsScroll = false;
+      return;
+    }
+    if (document.activeElement !== document.body) return;   /* a render took focus itself */
+    if (!h1) return;
+
+    h1.setAttribute('tabindex', '-1');
+    h1.focus();
+  }
+
   function route() {
+    var firstRun = !rendered;
+    dispatchRoute();
+    rendered = true;
+    afterRoute(firstRun);
+  }
+
+  function dispatchRoute() {
     var hash = location.hash.replace(/^#\/?/, '');
     var parts = hash.split('/').filter(Boolean);
 
@@ -3342,6 +3448,17 @@
     if (!cookSession || !timerLive(cookSession.timer)) return;
     event.preventDefault();
     event.returnValue = '';
+  });
+
+  /* the skip link moves focus without touching the hash, which is the router */
+  document.addEventListener('click', function (event) {
+    var link = event.target && event.target.closest ? event.target.closest('.skip-link') : null;
+    if (!link) return;
+    var main = document.getElementById('main');
+    if (!main) return;
+    event.preventDefault();
+    main.focus();
+    main.scrollIntoView();
   });
 
   window.addEventListener('hashchange', route);

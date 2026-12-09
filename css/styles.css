@@ -5,16 +5,50 @@
   --ink: #17140f;
   --muted: #6d6459;
   --line: rgba(23, 20, 15, 0.11);
-  --tomato: #d94f28;
+  /* tomato and herb are dark enough to pass AA as text on the page, on white
+     and as a background for white text (see scripts/contrast.js) */
+  --tomato: #c2411b;
   --tomato-soft: #fdeee7;
-  --saffron: #f0a93b;
-  --herb: #2f7d4f;
+  --saffron: #c1861f;
+  --herb: #2b7248;
   --herb-soft: #e8f2ea;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --radius: 22px;
   --shadow-card: 0 1px 2px rgba(23, 20, 15, .05), 0 16px 34px -26px rgba(23, 20, 15, .55);
 }
+
+/* ---------- skip link ----------
+   off-screen until a keyboard reaches it, so a reader can jump the top bar */
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top .12s ease;
+}
+.skip-link:focus { top: 12px; }
+
+/* the keyboard pointer over the paint canvas */
+.easel-pointer {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid var(--tomato);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 2px 6px rgba(23, 20, 15, .35);
+  pointer-events: none;
+}
+.easel-pointer[hidden] { display: none; }
+#plate:focus-visible { outline: 3px solid var(--tomato); outline-offset: -3px; }
 
 /* ---------- christmas theme ----------
    Pine ink on cream paper, holly red and a little gold. The theme is a set of
@@ -988,6 +1022,7 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .easel {
+  position: relative;
   border-radius: 26px;
   overflow: hidden;
   border: 1px solid var(--line);
