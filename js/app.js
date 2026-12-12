@@ -3212,6 +3212,10 @@
   var WEEK_ROOM = 7;
   var weekPlan = null;
 
+  /* the plan a shared link last put in the address. A link is read once: after
+     that the address follows the plan, so a reload never undoes an edit. */
+  var weekLinkApplied = null;
+
   function loadWeek() {
     if (weekPlan) return weekPlan;
     weekPlan = [];
@@ -3240,6 +3244,19 @@
         return { bookKey: item.bookKey, page: item.page, slug: item.slug, serves: item.serves };
       })));
     } catch (e) {}
+    weekSyncAddress();
+  }
+
+  /* once the address carries a plan, it keeps carrying the current one, so
+     an add, a remove or a size change is what a reload brings back */
+  function weekSyncAddress() {
+    if (location.hash.indexOf('#/week/') !== 0) return;
+
+    var next = loadWeek().length ? weekShareHash() : '#/week';
+    if (next === location.hash) return;
+
+    weekLinkApplied = next.replace(/^#\/week\//, '');
+    history.replaceState(null, '', next);
   }
 
   function weekFind(bookKey, pageId, slug) {
@@ -3597,10 +3614,14 @@
   }
 
   function weekFromHash(text) {
+    var link = String(text || '');
+    if (!link || link === weekLinkApplied) return;
+    weekLinkApplied = link;
+
     var next = [];
     var seen = {};
 
-    String(text || '').split(',').forEach(function (piece) {
+    link.split(',').forEach(function (piece) {
       var parts = piece.split('~');
       if (parts.length < 4) return;
       var ref = findBookRecipe(parts[0], parts[1], parts[2]);
@@ -3876,6 +3897,7 @@
 
       var hash = weekShareHash();
       /* the address bar keeps the link, so a reload does not lose the week */
+      weekLinkApplied = hash.replace(/^#\/week\//, '');
       history.replaceState(null, '', hash);
       copyText(location.href).then(function () {
         if (status) status.textContent = 'Link copied. It carries this week\u2019s dinners and servings.';

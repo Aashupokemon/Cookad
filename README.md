@@ -150,6 +150,10 @@ whoever does the shop. An unknown or a snack recipe in the list is skipped, and 
 seven dinners. A recipe page has its own "Copy this recipe's link", and a dish on the home page has
 "Copy this dish's link".
 
+A link is read once. After that the address follows the plan: adding, removing or resizing a dinner
+rewrites the address to the current week, so a reload brings back the week as it is and never an
+older one. A link is only applied again when it differs from the plan already in the address.
+
 ## Printing
 
 A recipe prints as a plain sheet: the dish name, its ingredients and its steps, black on white.
