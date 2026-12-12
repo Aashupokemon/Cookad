@@ -1717,6 +1717,68 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 .pantry-status { margin: 0 0 10px; font-size: 12.5px; font-weight: 600; color: var(--herb); }
 .pantry-status:empty { display: none; }
 
+/* ---------- the week plan ---------- */
+.week {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  gap: 30px;
+  align-items: start;
+  padding: 4px 0 8px;
+}
+.week-main { display: grid; gap: 18px; align-content: start; }
+.week-card {
+  display: grid;
+  gap: 10px;
+  padding: 20px 20px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow-card);
+}
+.week-card .block-title { margin: 0; }
+.week-plan-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.week-search { margin: 0; max-width: none; }
+.week-picks,
+.week-list { list-style: none; margin: 0; padding: 0; }
+.week-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.week-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.week-pick:last-child,
+.week-row:last-child { border-bottom: 0; }
+.week-pick-body,
+.week-row-body { flex: 1; min-width: 0; }
+.week-pick .pantry-add-list { flex: 0 0 auto; margin: 0; }
+.week-servings .servings-label,
+.week-servings .servings-note { display: none; }
+.week-status { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--herb); }
+.week-status:empty { display: none; }
+.week-shop { min-width: 0; }
+.week-shop-add { justify-self: start; }
+.week-shop-add[hidden] { display: none; }
+.week-for { margin: 1px 0 0; font-size: 11.5px; font-style: italic; color: var(--muted); }
+
+@media (max-width: 860px) {
+  .week { grid-template-columns: 1fr; gap: 24px; }
+}
+
 /* ---------- search ---------- */
 .search-bar {
   display: flex;

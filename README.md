@@ -118,6 +118,20 @@ without a trip to the pantry first. Both read `missingFromLines()` — one funct
 parsed ingredients against the pantry — so the ranking and a recipe page cannot disagree. When the
 pantry already covers a recipe, the page says so instead of showing a button.
 
+## The week plan
+
+`#/week` is the Sunday job. Search both books, add a few dinners, and set the servings for each
+with its own stepper. One combined shopping list sits beside the plan: every missing ingredient for
+the whole week, at the amounts for the sizes you picked. It uses the same `missingFromLines()` as
+the pantry and a recipe page, so a dinner on the plan and the pantry row for it agree.
+
+The plan is saved in `localStorage` under `cookad.week.v1` as book recipe references and a serving
+count, so nothing is authored twice. A dinner added from a recipe where a size was already picked
+starts at that size. Two dinners that need the same item share one line; when their amounts share a
+unit they are added up ("2 cups" and "1 cup" become "3 cups"), and when they do not, both amounts
+are shown so the list never guesses. Each line keeps its order links, and one button puts the
+whole list on the pantry shopping list.
+
 ## Printing
 
 A recipe prints as a plain sheet: the dish name, its ingredients and its steps, black on white.
@@ -125,7 +139,7 @@ The `@media print` block at the end of `css/styles.css` drops the top bar, the p
 page turns, the buttons, the photo and the taste sliders. The Skeleton pane is printed even when
 the Soul tab is open, and the amounts print for the servings you chose, as "Serves 4".
 
-The shopping list prints as a shop sheet. Printing `#/pantry` keeps only the list card: the heading,
+The shopping list prints as a shop sheet from `#/pantry`. Printing `#/pantry` keeps only the list card: the heading,
 the item count and one line per item with a tick box before it to mark in the shop. The order links,
 the remove buttons, the pantry tools and the closest recipes are dropped, so the sheet is the list
 and nothing else.
