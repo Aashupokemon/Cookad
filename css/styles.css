@@ -1744,6 +1744,14 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   flex-wrap: wrap;
 }
 .week-search { margin: 0; max-width: none; }
+.week-filters { display: flex; gap: 12px; flex-wrap: wrap; }
+.week-filter { display: grid; gap: 4px; flex: 1 1 150px; min-width: 0; }
+.week-filter .field-input { width: 100%; }
+.week-add-all { justify-self: start; }
+.week-add-all[hidden] { display: none; }
+.week-all { display: flex; align-items: center; gap: 6px; }
+.week-all[hidden] { display: none; }
+.week-all .servings-value { min-width: 14px; text-align: center; font-weight: 600; }
 .week-picks,
 .week-list { list-style: none; margin: 0; padding: 0; }
 .week-pick {
@@ -1771,9 +1779,13 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 .week-status { margin: 0; font-size: 12.5px; font-weight: 600; color: var(--herb); }
 .week-status:empty { display: none; }
 .week-shop { min-width: 0; }
+.week-print-title { display: none; }
 .week-shop-add { justify-self: start; }
 .week-shop-add[hidden] { display: none; }
 .week-for { margin: 1px 0 0; font-size: 11.5px; font-style: italic; color: var(--muted); }
+
+/* a link the reader can send on */
+.share-row { margin: 12px 0 0; font-size: 12.5px; }
 
 @media (max-width: 860px) {
   .week { grid-template-columns: 1fr; gap: 24px; }
@@ -1915,6 +1927,11 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 
 /* the one-press shopping list button under a recipe's ingredients */
 .recipe-shop { margin-top: 16px; }
+
+/* the exact unit switch above an ingredient list */
+.unit-switch { margin: 0 0 10px; font-size: 12px; color: var(--muted); }
+.unit-switch label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.unit-switch input { accent-color: var(--tomato); }
 .recipe-shop-note { margin: 8px 0 0; }
 .recipe-shop-note:empty { display: none; }
 
@@ -1957,6 +1974,7 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   .taste,
   .hero,
   .chips,
+  .unit-switch,
   .btn,
   .recipe-more,
   .page-foot,
@@ -2102,6 +2120,39 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
     background: #fff;
   }
   .shop-empty { font-size: 11pt; color: #000; }
+
+  /* ---- the week plan prints as a sheet ----
+     The dinners with their servings come first, then the shop list with a
+     tick box per line. The picker, the steppers and the buttons are dropped. */
+  .week { display: block; padding: 0; }
+  .week-main { display: block; }
+  .week-card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .week-card:not(.week-plan-card) { display: none !important; }
+  .week-plan-head { display: none !important; }
+  .week-print-title { display: block; margin: 0 0 8pt; font-size: 18pt; font-weight: 600; }
+  .week-main > .week-card + .week-card { margin-top: 14pt; }
+  .week-shop { margin-top: 16pt; }
+  .week-plan-head .btn,
+  .week-all,
+  #weekClear,
+  #weekPrint,
+  #weekShare,
+  .week-servings .servings-btn,
+  .week-servings .servings-label,
+  .week-row .shop-remove,
+  .week-status,
+  .week-shop-add { display: none !important; }
+  .week-plan-head { border-bottom: 1pt solid #000; padding: 0 0 4pt; margin: 0 0 6pt; }
+  .week-row { display: block; padding: 5pt 0; border-bottom: 1pt dashed #999; break-inside: avoid; }
+  .week-row:last-child { border-bottom: 0; }
+  .week-row .servings { display: flex !important; gap: 0; margin-top: 2pt; }
+  .week-for { font-size: 9pt; }
 
   a { color: #000; text-decoration: none; }
   h1, h2, h3 { break-after: avoid; }

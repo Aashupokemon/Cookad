@@ -59,7 +59,7 @@
     applyTheme();
   }
 
-  var state = { mode: 'skeleton', step: 0, justCooked: null, meal: 'all', drink: 'all', diet: 'all', servings: {}, cookHref: null };
+  var state = { mode: 'skeleton', step: 0, justCooked: null, meal: 'all', drink: 'all', diet: 'all', servings: {}, cookHref: null, metric: false };
 
   /* where each book page was left, so coming back from a recipe keeps the place */
   var bookScroll = {};
@@ -590,15 +590,45 @@
       '</div>';
   }
 
+  /* only exact conversions: a cup is 240 ml, a tablespoon 15 ml, a teaspoon
+     5 ml, an ounce 28.35 g and a pound 453.6 g. Grams per cup of a solid
+     depend on the thing itself, so that is not guessed here. */
+  var UNIT_METRIC = [
+    { from: ['cup', 'cups'], to: 'ml', by: 240 },
+    { from: ['tbsp', 'tbsps', 'tablespoon', 'tablespoons'], to: 'ml', by: 15 },
+    { from: ['tsp', 'tsps', 'teaspoon', 'teaspoons'], to: 'ml', by: 5 },
+    { from: ['oz', 'ounce', 'ounces'], to: 'g', by: 28.35 },
+    { from: ['lb', 'lbs', 'pound', 'pounds'], to: 'g', by: 453.6 }
+  ];
+
+  function metricQty(q) {
+    var parsed = weekQty(q);
+    if (!parsed) return q;
+    var base = String(parsed.unit).toLowerCase().replace(/\.$/, '');
+
+    for (var i = 0; i < UNIT_METRIC.length; i++) {
+      if (UNIT_METRIC[i].from.indexOf(base) > -1) {
+        return Math.round(parsed.value * UNIT_METRIC[i].by) + ' ' + UNIT_METRIC[i].to;
+      }
+    }
+    return q;
+  }
+
+  function unitQty(q) {
+    return state.metric ? metricQty(q) : q;
+  }
+
   function ingredientItemsHTML(dish, servings) {
     var factor = (servings || dish.serves) / dish.serves;
     return dish.skeleton.ingredients.map(function (item) {
-      return '<li><span class="q">' + esc(scaleQty(item.q, factor)) + '</span><span>' + esc(item.i) + '</span></li>';
+      return '<li><span class="q">' + esc(unitQty(scaleQty(item.q, factor))) + '</span><span>' + esc(item.i) + '</span></li>';
     }).join('');
   }
 
   function ingredientsHTML(dish, servings) {
-    return '<ul class="ingredients" id="ingredientList">' + ingredientItemsHTML(dish, servings) + '</ul>';
+    return '<p class="unit-switch"><label><input type="checkbox" id="unitSwitch"' +
+        (state.metric ? ' checked' : '') + '> Show cups and spoons in millilitres and grams</label></p>' +
+      '<ul class="ingredients" id="ingredientList">' + ingredientItemsHTML(dish, servings) + '</ul>';
   }
 
   /* onChange runs after a serving change has been drawn, so the parts that
@@ -633,6 +663,14 @@
         apply();
       });
     });
+
+    var units = document.getElementById('unitSwitch');
+    if (units) {
+      units.addEventListener('change', function () {
+        state.metric = units.checked;
+        apply();
+      });
+    }
   }
 
   /* ---------- dish detail ---------- */
@@ -715,6 +753,7 @@
             dish.tags.map(function (tag) { return '<span class="chip">' + tag + '</span>'; }).join('') +
             '<span class="chip chip--good">&#10003; Cook-reviewed</span>' +
           '</div>' +
+          '<p class="share-row"><button class="link" type="button" data-copy-link="#/dish/' + dish.id + '">Copy this dish\u2019s link</button></p>' +
         '</header>' +
 
         (flash ? '<div class="flash">Plate\u2019s done. If you would cook it differently next time, nudge the sliders below.</div>' : '') +
@@ -1559,6 +1598,31 @@
     return String(text).replace(/[&<>"']/g, function (ch) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
     });
+  }
+
+  /* copy a link to the clipboard. The old command is the fallback for a
+     browser that gives no clipboard permission. */
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var box = document.createElement('textarea');
+      box.value = text;
+      box.setAttribute('readonly', '');
+      box.style.position = 'fixed';
+      box.style.opacity = '0';
+      document.body.appendChild(box);
+      box.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (error) { ok = false; }
+      document.body.removeChild(box);
+      if (ok) resolve(); else reject(new Error('copy failed'));
+    });
+  }
+
+  function linkFor(hash) {
+    return location.origin + location.pathname + hash;
   }
 
   function readMine() {
@@ -2525,6 +2589,7 @@
             '<p class="blurb">' + esc(dish.blurb) + '</p>' +
             '<div class="chips"><span class="chip" id="servesChip">Serves ' + servings + '</span>' +
               '<span class="chip">' + dish.steps.length + ' steps</span></div>' +
+            '<p class="share-row"><button class="link" type="button" data-copy-link="' + bookRecipeHref(bookKey, ref.page.id, dish.slug) + '">Copy this recipe\u2019s link</button></p>' +
           '</header>' +
           '<div class="layout">' +
             '<section>' +
@@ -2750,6 +2815,26 @@
 
     shop = next;
     saveShop();
+    return true;
+  }
+
+  /* the one step back: a clear or a big add keeps what was there, so a
+     wrong press can be taken back from the note beside it */
+  var undoLast = null;
+
+  function setUndo(type, list) {
+    undoLast = { type: type, list: list.slice() };
+  }
+
+  function undoLink() {
+    return ' <button class="link undo-link" type="button" data-undo="1">Undo</button>';
+  }
+
+  function applyUndo() {
+    if (!undoLast) return false;
+    if (undoLast.type === 'shop') { shop = undoLast.list; saveShop(); }
+    else if (undoLast.type === 'week') { weekPlan = undoLast.list; saveWeek(); }
+    undoLast = null;
     return true;
   }
 
@@ -3101,12 +3186,18 @@
     });
 
     document.getElementById('shopClear').addEventListener('click', function () {
+      var before = loadShop();
       shop = [];
       saveShop();
       paintShop();
       paintPantryResults();
+
+      setUndo('shop', before);
       var status = document.getElementById('pantryStatus');
-      if (status) status.textContent = 'Shopping list cleared.';
+      if (status) {
+        status.innerHTML = 'Shopping list cleared.' + undoLink();
+        status.focus();
+      }
     });
   }
 
@@ -3118,6 +3209,7 @@
 
   var WEEK_KEY = 'cookad.week.v1';
   var WEEK_PICK_SHOWN = 8;
+  var WEEK_ROOM = 7;
   var weekPlan = null;
 
   function loadWeek() {
@@ -3321,39 +3413,76 @@
       '</li>';
   }
 
+  /* the books divided into their pages, for the region picker */
+  function weekRegionOptions() {
+    return ['india', 'world'].map(function (bookKey) {
+      var book = BOOKS[bookKey];
+      return '<optgroup label="' + esc(bookKey === 'india' ? 'India' : 'The world') + '">' + book.items.map(function (page) {
+        return '<option value="' + bookKey + '/' + esc(page.id) + '">' + esc(book.title(page)) + '</option>';
+      }).join('') + '</optgroup>';
+    }).join('');
+  }
+
+  function weekFilterValue() {
+    var book = document.getElementById('weekBook');
+    var region = document.getElementById('weekRegion');
+    return { book: book ? book.value : '', region: region ? region.value : '' };
+  }
+
+  /* both books, narrowed by the book and the region, dinners only */
+  function weekPickEntries(query) {
+    var filter = weekFilterValue();
+    function keep(entry) {
+      if (!weekDinner(entry.dish)) return false;
+      if (filter.book && entry.bookKey !== filter.book) return false;
+      if (filter.region && filter.region !== entry.bookKey + '/' + entry.page.id) return false;
+      return true;
+    }
+
+    var value = String(query || '').trim();
+    if (value) return searchBooks(value).map(function (result) { return result.entry; }).filter(keep);
+    return searchIndexOnce().filter(keep);
+  }
+
   function paintWeekPicks(query) {
     var list = document.getElementById('weekPicks');
     var note = document.getElementById('weekPickCount');
     if (!list) return;
 
     var value = String(query || '').trim();
-    var picks = [];
-    var total = 0;
-
-    if (value) {
-      searchBooks(value).forEach(function (result) {
-        if (!weekDinner(result.entry.dish)) return;
-        total++;
-        if (picks.length < WEEK_PICK_SHOWN) picks.push(result.entry);
-      });
-    } else {
-      var entries = searchIndexOnce();
-      for (var i = 0; i < entries.length && picks.length < WEEK_PICK_SHOWN; i++) {
-        if (weekDinner(entries[i].dish)) picks.push(entries[i]);
-      }
-      total = picks.length;
-    }
+    var all = weekPickEntries(value);
+    var picks = all.slice(0, WEEK_PICK_SHOWN);
 
     list.innerHTML = picks.length
       ? picks.map(weekPickRowHTML).join('')
-      : '<li class="shop-empty">No dinner recipe matches that. Try another word.</li>';
+      : '<li class="shop-empty">No dinner recipe matches that. Try another word, or another region.</li>';
 
     if (note) {
-      note.textContent = value
-        ? (total
-            ? total + (total === 1 ? ' dinner recipe matches' : ' dinner recipes match') + ' \u201c' + value + '\u201d.'
-            : '')
-        : 'A few dinners to start with. Type a dish or an ingredient to search both books.';
+      var filter = weekFilterValue();
+      if (value) {
+        note.textContent = all.length
+          ? all.length + (all.length === 1 ? ' dinner recipe matches' : ' dinner recipes match') + ' \u201c' + value + '\u201d.'
+          : '';
+      } else if (filter.book || filter.region) {
+        note.textContent = all.length
+          ? all.length + (all.length === 1 ? ' dinner' : ' dinners') + ' under that filter.'
+          : 'No dinner under that filter. Try another region.';
+      } else {
+        note.textContent = 'A few dinners to start with. Type a dish, or pick a region.';
+      }
+    }
+
+    /* one press plans the region or the search, up to a week */
+    var addAll = document.getElementById('weekAddAll');
+    if (addAll) {
+      var fresh = all.filter(function (entry) {
+        return !weekFind(entry.bookKey, entry.page.id, entry.dish.slug);
+      });
+      var room = Math.max(0, WEEK_ROOM - loadWeek().length);
+      var count = Math.min(fresh.length, room);
+      addAll.hidden = !count;
+      addAll.disabled = !count;
+      addAll.textContent = count === 1 ? 'Add this dinner' : 'Add these ' + count + ' dinners';
     }
   }
 
@@ -3400,6 +3529,20 @@
         ? items.length + (items.length === 1 ? ' dinner' : ' dinners') + ' planned'
         : '';
     }
+
+    /* one stepper for the whole week: it shows the first dinner's size */
+    var all = document.getElementById('weekAllServes');
+    if (all) all.textContent = items.length ? items[0].serves : '';
+
+    var group = document.querySelector('.week-all');
+    if (group) {
+      group.hidden = !items.length;
+      var base = items.length ? items[0].serves : 0;
+      group.querySelectorAll('[data-week-all]').forEach(function (button) {
+        var delta = Number(button.getAttribute('data-week-all'));
+        button.disabled = delta < 0 ? base <= SERVE_MIN : base >= SERVE_MAX;
+      });
+    }
   }
 
   function weekShopHTML() {
@@ -3445,6 +3588,60 @@
     }
   }
 
+  /* a link another phone can open: the hash carries the dinners, their
+     servings and nothing else, so the plan arrives as it was made */
+  function weekShareHash() {
+    return '#/week/' + loadWeek().map(function (item) {
+      return item.bookKey + '~' + item.page + '~' + item.slug + '~' + item.serves;
+    }).join(',');
+  }
+
+  function weekFromHash(text) {
+    var next = [];
+    var seen = {};
+
+    String(text || '').split(',').forEach(function (piece) {
+      var parts = piece.split('~');
+      if (parts.length < 4) return;
+      var ref = findBookRecipe(parts[0], parts[1], parts[2]);
+      if (!ref) return;
+
+      var key = bookRecipeKey(parts[0], parts[1], parts[2]);
+      if (seen[key]) return;
+      seen[key] = true;
+
+      var serves = Number(parts[3]);
+      next.push({
+        bookKey: parts[0], page: parts[1], slug: parts[2],
+        serves: serves >= SERVE_MIN && serves <= SERVE_MAX ? serves : ref.dish.serves
+      });
+    });
+
+    if (!next.length) return;
+    weekPlan = next;
+    saveWeek();
+  }
+
+  /* the dinners the pantry already gets closest to */
+  function paintWeekPantry() {
+    var list = document.getElementById('weekPantry');
+    var note = document.getElementById('weekPantryNote');
+    if (!list) return;
+
+    var ticking = pantryEntries().length > 0;
+    var rows = rankByPantry().filter(function (row) { return weekDinner(row.dish); });
+    var shown = rows.slice(0, 5);
+
+    list.innerHTML = shown.map(weekPickRowHTML).join('') ||
+      '<li class="shop-empty">No dinner recipe to suggest.</li>';
+
+    if (note) {
+      note.textContent = ticking
+        ? 'The dinners your pantry gets closest to. Fewest missing ingredients first.'
+        : 'Nothing ticked in the pantry yet, so these are the shortest dinners in the books. Tick your staples on the pantry page to change the order.';
+    }
+  }
+
   function renderWeek() {
     app.innerHTML =
       topBar('week') +
@@ -3462,14 +3659,44 @@
                 '<input class="field-input" id="weekInput" type="search" autocomplete="off" aria-label="Search dinner recipes" placeholder="onigiri, dal, paneer">' +
                 '<button class="btn btn--small btn--primary" type="submit">Search</button>' +
               '</form>' +
+              '<div class="week-filters">' +
+                '<label class="week-filter"><span class="tool-label">Book</span>' +
+                  '<select class="field-input" id="weekBook">' +
+                    '<option value="">Both books</option>' +
+                    '<option value="india">India</option>' +
+                    '<option value="world">The world</option>' +
+                  '</select>' +
+                '</label>' +
+                '<label class="week-filter"><span class="tool-label">Region</span>' +
+                  '<select class="field-input" id="weekRegion">' +
+                    '<option value="">Any region</option>' +
+                    weekRegionOptions() +
+                  '</select>' +
+                '</label>' +
+              '</div>' +
               '<p class="small-note" id="weekPickCount" role="status"></p>' +
               '<ol class="week-picks" id="weekPicks"></ol>' +
+              '<button class="btn btn--small btn--primary week-add-all" type="button" id="weekAddAll" hidden></button>' +
             '</section>' +
-            '<section class="week-card" aria-labelledby="weekPlanTitle">' +
+            '<section class="week-card" aria-labelledby="weekPantryTitle">' +
+              '<h2 class="block-title" id="weekPantryTitle">From your pantry</h2>' +
+              '<p class="small-note" id="weekPantryNote"></p>' +
+              '<ol class="week-picks" id="weekPantry"></ol>' +
+            '</section>' +
+            '<section class="week-card week-plan-card" aria-labelledby="weekPlanTitle">' +
+              '<h2 class="week-print-title">The week plan</h2>' +
               '<div class="week-plan-head">' +
                 '<h2 class="block-title" id="weekPlanTitle">Your week</h2>' +
                 '<span class="pantry-shop-count" id="weekCount"></span>' +
+                '<div class="servings week-all" role="group" aria-label="Servings for every dinner">' +
+                  '<span class="servings-label">All dinners serve</span>' +
+                  '<button class="servings-btn" type="button" data-week-all="-1" aria-label="One fewer serving for every dinner">&minus;</button>' +
+                  '<output class="servings-value" id="weekAllServes"></output>' +
+                  '<button class="servings-btn" type="button" data-week-all="1" aria-label="One more serving for every dinner">+</button>' +
+                '</div>' +
                 '<button class="link" type="button" id="weekClear">Clear the plan</button>' +
+                '<button class="btn btn--small btn--ghost" type="button" id="weekPrint">Print this plan</button>' +
+                '<button class="btn btn--small btn--ghost" type="button" id="weekShare">Copy the week\u2019s link</button>' +
               '</div>' +
               '<p class="week-status" id="weekStatus" role="status" tabindex="-1"></p>' +
               '<ol class="week-list" id="weekPlanList"></ol>' +
@@ -3492,18 +3719,72 @@
 
     wireTopBar();
     paintWeekPicks('');
+    paintWeekPantry();
     paintWeekPlan();
     paintWeekShop();
 
     var input = document.getElementById('weekInput');
     input.addEventListener('input', function () { paintWeekPicks(input.value); });
 
+    ['weekBook', 'weekRegion'].forEach(function (id) {
+      var select = document.getElementById(id);
+      if (select) select.addEventListener('change', function () { paintWeekPicks(input.value); });
+    });
+
+    /* the region or the search, planned in one press */
+    document.getElementById('weekAddAll').addEventListener('click', function () {
+      var fresh = weekPickEntries(input.value).filter(function (entry) {
+        return !weekFind(entry.bookKey, entry.page.id, entry.dish.slug);
+      });
+      var added = 0;
+      for (var i = 0; i < fresh.length && loadWeek().length < WEEK_ROOM; i++) {
+        if (weekAdd(fresh[i].bookKey, fresh[i].page.id, fresh[i].dish.slug)) added++;
+      }
+
+      paintWeekPicks(input.value);
+      paintWeekPantry();
+      paintWeekPlan();
+      paintWeekShop();
+
+      var status = document.getElementById('weekStatus');
+      if (status) {
+        status.textContent = added
+          ? added + (added === 1 ? ' dinner' : ' dinners') + ' added.' +
+            (loadWeek().length >= WEEK_ROOM ? ' A week holds seven.' : '')
+          : 'The week is full at seven dinners. Remove one to add another.';
+        status.focus();
+      }
+    });
+
+    document.querySelector('.week-all').addEventListener('click', function (event) {
+      var button = event.target.closest('[data-week-all]');
+      if (!button) return;
+
+      var items = loadWeek();
+      if (!items.length) return;
+
+      var next = Math.max(SERVE_MIN, Math.min(SERVE_MAX, items[0].serves + Number(button.getAttribute('data-week-all'))));
+      items.forEach(function (item) { item.serves = next; });
+      saveWeek();
+
+      paintWeekPlan();
+      paintWeekShop();
+
+      var status = document.getElementById('weekStatus');
+      if (status) status.textContent = 'Every dinner now serves ' + next + '.';
+
+      var again = document.querySelector('[data-week-all="' + button.getAttribute('data-week-all') + '"]');
+      if (again && !again.disabled) again.focus();
+      else if (status) status.focus();
+    });
+
     document.getElementById('weekForm').addEventListener('submit', function (event) {
       event.preventDefault();
       paintWeekPicks(input.value);
     });
 
-    document.getElementById('weekPicks').addEventListener('click', function (event) {
+    /* both lists add a dinner the same way */
+    function onWeekPickClick(event) {
       var button = event.target.closest('[data-week-add]');
       if (!button) return;
 
@@ -3517,13 +3798,17 @@
       }
 
       paintWeekPicks(input.value);
+      paintWeekPantry();
       paintWeekPlan();
       paintWeekShop();
 
       /* the button turns into “In the plan”; keep the keyboard on it */
       var again = document.querySelector('[data-week-add="' + bookKey + '"][data-week-page="' + pageId + '"][data-week-slug="' + slug + '"]');
       if (again && again.disabled) again.focus();
-    });
+    }
+
+    document.getElementById('weekPicks').addEventListener('click', onWeekPickClick);
+    document.getElementById('weekPantry').addEventListener('click', onWeekPickClick);
 
     document.getElementById('weekPlanList').addEventListener('click', function (event) {
       var index = Number(event.target.getAttribute('data-week-index') || event.target.getAttribute('data-week-remove'));
@@ -3547,6 +3832,7 @@
       if (removeButton) {
         weekRemove(item.bookKey, item.page, item.slug);
         paintWeekPicks(input.value);
+        paintWeekPantry();
         paintWeekPlan();
         paintWeekShop();
 
@@ -3560,24 +3846,58 @@
     });
 
     document.getElementById('weekClear').addEventListener('click', function () {
+      var before = loadWeek();
       weekPlan = [];
       saveWeek();
       paintWeekPicks(input.value);
+      paintWeekPantry();
       paintWeekPlan();
       paintWeekShop();
+
+      setUndo('week', before);
       var status = document.getElementById('weekStatus');
-      if (status) status.textContent = 'Week plan cleared.';
+      if (status) {
+        status.innerHTML = 'Week plan cleared.' + undoLink();
+        status.focus();
+      }
+    });
+
+    document.getElementById('weekPrint').addEventListener('click', function () {
+      window.print();
+    });
+
+    document.getElementById('weekShare').addEventListener('click', function () {
+      var status = document.getElementById('weekStatus');
+      if (!loadWeek().length) {
+        if (status) status.textContent = 'Add a dinner first, then the link will carry it.';
+        if (status) status.focus();
+        return;
+      }
+
+      var hash = weekShareHash();
+      /* the address bar keeps the link, so a reload does not lose the week */
+      history.replaceState(null, '', hash);
+      copyText(location.href).then(function () {
+        if (status) status.textContent = 'Link copied. It carries this week\u2019s dinners and servings.';
+        if (status) status.focus();
+      }, function () {
+        if (status) status.textContent = 'Copy the link from the address bar to share this week.';
+        if (status) status.focus();
+      });
     });
 
     document.getElementById('weekShopAdd').addEventListener('click', function () {
+      var before = loadShop();
       var added = 0;
       weekShopping().forEach(function (item) { if (shopAdd(item.line)) added++; });
       paintWeekShop();
 
+      if (added) setUndo('shop', before);
+
       var status = document.getElementById('weekShopStatus');
       if (status) {
         status.innerHTML = (added
-          ? added + (added === 1 ? ' item' : ' items') + ' added to your shopping list. '
+          ? added + (added === 1 ? ' item' : ' items') + ' added to your shopping list. ' + undoLink() + ' '
           : 'Those items are already on your shopping list. ') +
           '<a class="inline-link" href="#/pantry">See the list</a>';
         status.focus();
@@ -3963,7 +4283,11 @@
 
     if (parts[0] === 'pantry') { renderPantry(); return; }
 
-    if (parts[0] === 'week') { renderWeek(); return; }
+    if (parts[0] === 'week') {
+      if (parts[1]) weekFromHash(parts[1]);
+      renderWeek();
+      return;
+    }
 
     if (parts[0] === 'search') {
       var typed = '';
@@ -4034,6 +4358,27 @@
     event.returnValue = '';
   });
 
+  /* the undo in a note takes back the clear or the add it sits beside */
+  document.addEventListener('click', function (event) {
+    var button = event.target && event.target.closest ? event.target.closest('[data-undo]') : null;
+    if (!button) return;
+    if (!applyUndo()) return;
+    route();
+  });
+
+  /* a share link says what it copied, in the note beside it */
+  document.addEventListener('click', function (event) {
+    var button = event.target && event.target.closest ? event.target.closest('[data-copy-link]') : null;
+    if (!button) return;
+
+    var row = button.parentNode;
+    copyText(linkFor(button.getAttribute('data-copy-link'))).then(function () {
+      row.textContent = 'Link copied. Send it to whoever cooks with you.';
+    }, function () {
+      row.textContent = 'Copy the link from the address bar to share this.';
+    });
+  });
+
   /* the skip link moves focus without touching the hash, which is the router */
   document.addEventListener('click', function (event) {
     var link = event.target && event.target.closest ? event.target.closest('.skip-link') : null;
@@ -4046,6 +4391,14 @@
   });
 
   window.addEventListener('hashchange', route);
+
+  /* the site installs and opens offline; the worker is optional, so a
+     browser without one still gets the whole app */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
 
   applyTheme();
   if (!location.hash) location.replace('#/');

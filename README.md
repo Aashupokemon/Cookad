@@ -132,6 +132,24 @@ unit they are added up ("2 cups" and "1 cup" become "3 cups"), and when they do 
 are shown so the list never guesses. Each line keeps its order links, and one button puts the
 whole list on the pantry shopping list.
 
+A Book and a Region picker narrow the list to one book, or to one state or country, and one button
+plans every dinner the filter shows, so an Awadhi or a Goan week is two presses. A second card, "From
+your pantry", offers the five dinners the pantry gets closest to, ranked by the same matcher as
+`#/pantry`. The stepper in the plan head sets one size for every dinner at once, and the plan is
+capped at seven dinners, the length of a week.
+
+A clear or a big add leaves an Undo link beside it, because the week list and the shop list can be
+long enough that a wrong press costs real work. The undo keeps the list as it was before that press
+and is spent once used.
+
+### Sharing a week or a dish
+
+"Copy the week's link" puts the plan in the address — `#/week/world~japan~onigiri~3,india~jammu-kashmir~yakhni~5`
+— and copies it. Opening that link rebuilds the same dinners at the same sizes, so the week can go to
+whoever does the shop. An unknown or a snack recipe in the list is skipped, and the plan is capped at
+seven dinners. A recipe page has its own "Copy this recipe's link", and a dish on the home page has
+"Copy this dish's link".
+
 ## Printing
 
 A recipe prints as a plain sheet: the dish name, its ingredients and its steps, black on white.
@@ -143,6 +161,28 @@ The shopping list prints as a shop sheet from `#/pantry`. Printing `#/pantry` ke
 the item count and one line per item with a tick box before it to mark in the shop. The order links,
 the remove buttons, the pantry tools and the closest recipes are dropped, so the sheet is the list
 and nothing else.
+
+`#/week` prints as a week sheet, from its own "Print this plan" button or from the browser. The
+picker and the pantry suggestions are dropped. What prints is a title, one line per dinner with its
+servings, then the week's shopping list with a tick box on every line and the dish it is for under
+it. On paper the page margins come from `@page`, so the sheet is the plan and the list, with nothing
+else.
+
+## Units
+
+Book amounts stay as they were written, because that is how the recipe is cooked. Above the
+ingredients on a recipe or a book page, one tick box shows cups and spoons in millilitres and grams,
+and the switch follows the servings stepper. Only exact conversions are used: a cup is 240 ml, a
+tablespoon 15 ml, a teaspoon 5 ml, an ounce 28.35 g and a pound 453.6 g. Grams per cup of a solid
+depend on the ingredient, so the site does not guess them.
+
+## Offline and install
+
+The site opens without a network. `sw.js` caches the shell on install and every other file as it is
+first loaded, and every request is network-first, so a new deploy arrives as soon as the phone is
+online and the cache is only the fallback. `manifest.webmanifest` with `assets/icon.svg` makes it
+installable to the home screen, and the worker is registered only where the browser has one, so a
+browser without it still gets the whole app.
 
 ## Keyboard and screen readers
 
@@ -204,5 +244,8 @@ js/india-extra.js eight more recipes for every Indian page (window.INDIA_EXTRA)
 js/world.js       the world book: 12 countries, ten dishes each (window.WORLD_COUNTRIES)
 js/app.js         routing, browse, builder, game, cook mode, both books and the
                   ingredient/step parsing that makes book recipes cookable
+sw.js             the service worker: cache on install, network-first after
+manifest.webmanifest  installs the site to the home screen
 assets/img/       dish photos
+assets/icon.svg   the app icon
 ```

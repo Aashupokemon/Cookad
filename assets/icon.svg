@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Cook-ad">
+  <rect width="512" height="512" rx="96" fill="#fbf7ef"/>
+  <circle cx="256" cy="292" r="128" fill="none" stroke="#c2411b" stroke-width="20"/>
+  <circle cx="256" cy="292" r="78" fill="#e8b04b" opacity=".4"/>
+  <path d="M192 132c0 20-16 26-16 46M256 118c0 20-16 26-16 46M320 132c0 20-16 26-16 46"
+        fill="none" stroke="#c2411b" stroke-width="16" stroke-linecap="round" opacity=".85"/>
+</svg>
