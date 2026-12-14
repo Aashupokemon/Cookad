@@ -119,8 +119,11 @@ shows and adds the amounts for that size.
 In the shop, each line has a tick box. A tick marks the item as bought and crosses it off without
 taking it off the list, so a wrong tick costs nothing and the list still says what was picked up.
 The count beside the heading reads "8 items · 3 ticked". The ticks are kept in `localStorage` under
-`cookad.shop.done.v1`; removing a line or clearing the list clears its ticks too. The week's list
-under `#/week` ticks off the same way, because it is the same shopping.
+`cookad.shop.done.v1`; removing a line or clearing the list clears its ticks too.
+
+The week's list under `#/week` has no ticks of its own. It is drawn from the plan and changes
+whenever a size changes, so a tick there could not last; put the week's items on the shopping list
+with the button under it and tick them on `#/pantry`, which is the list you take to the shop.
 
 Each line carries the shops it can be ordered from — Blinkit, Zepto, BigBasket and DMart Ready — as a
 link that opens that shop's own search for the item. The amount is dropped from the search
@@ -211,9 +214,10 @@ online and the cache is only the fallback. `manifest.webmanifest` with the icon 
 to the home screen, and the worker is registered only where the browser has one, so a browser
 without it still gets the whole app.
 
-The icon comes in three files: `assets/icon.svg` for the manifest, and `assets/icon-180.png` and
-`assets/icon-512.png`, drawn by `node scripts/make-icon.js` from the same shapes. iOS ignores an SVG
-for a home screen shortcut and would show a blank tile, so the 180 px PNG is the one it gets.
+The icon comes in three files, all of them drawn from the same mark: `assets/icon.svg` for the
+manifest, and `assets/icon-180.png` and `assets/icon-512.png`, which are checked in beside the dish
+photos. iOS ignores an SVG for a home screen shortcut and would show a blank tile, so the 180 px
+PNG is the one it gets.
 
 ## Keyboard and screen readers
 
@@ -293,6 +297,5 @@ assets/img/       dish photos
 assets/icon.svg   the app icon
 assets/icon-180.png  the icon iOS takes for a home screen shortcut
 assets/icon-512.png  the icon for an installed app
-scripts/make-icon.js    draws both PNG icons
 scripts/test-week.js    checks the week plan's rules without a browser
 ```

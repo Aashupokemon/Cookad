@@ -1657,7 +1657,7 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 .shop-remove {
   flex: 0 0 auto;
@@ -1676,9 +1676,6 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 /* the tick beside a line: a press on the words marks the item bought, so the
    target is the line and not a small box */
 .shop-tick-label {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
   flex: 1;
   min-width: 0;
   cursor: pointer;
