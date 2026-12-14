@@ -530,8 +530,21 @@
   var SERVE_MIN = 1;
   var SERVE_MAX = 12;
 
+  /* a dinner in the week plan keeps the size the plan gave it, so the recipe
+     page, the plan and the shopping list all agree on one number */
+  function weekServesForKey(key) {
+    var text = String(key || '');
+    if (text.indexOf('book:') !== 0) return null;
+    var bits = text.slice(5).split('/');
+    if (bits.length < 3) return null;
+    var item = weekFind(bits[0], bits[1], bits[2]);
+    return item ? item.serves : null;
+  }
+
+  /* the plan wins: a dinner planned for six opens its recipe page at six,
+     and a size picked on that page is written straight back to the plan */
   function servingsFor(dish) {
-    return state.servings[dish.id] || dish.serves;
+    return weekServesForKey(dish.id) || state.servings[dish.id] || dish.serves;
   }
 
   function formatAmount(value) {
@@ -660,6 +673,8 @@
       button.addEventListener('click', function () {
         var next = servingsFor(dish) + Number(button.getAttribute('data-serve'));
         state.servings[dish.id] = Math.max(SERVE_MIN, Math.min(SERVE_MAX, next));
+        /* the same dinner in the week plan takes the size picked here */
+        weekSetServesTo(dish.id, state.servings[dish.id]);
         apply();
       });
     });
@@ -2380,6 +2395,12 @@
      amount (“1/2 cup”, “600 g”, “2–3”, “a handful”) and the thing itself, so
      the existing scaling and cook mode have something to work with.
      “Salt”, “Oil to fry”, “Coriander” keep an empty amount. */
+  /* “1 cup of rice” and “a pinch of saffron”: the “of” belongs to the amount,
+     not to the thing to buy, so the list does not read “of saffron” */
+  function itemText(text) {
+    return String(text).replace(/^of\s+/i, '');
+  }
+
   function parseIngredientLine(line) {
     var text = String(line).trim();
 
@@ -2391,7 +2412,7 @@
       var amount = num[1].replace(/\s+/g, '');
       var rest = num[2];
       var unit = /^([a-zA-Z]+)\b\s*(.*)$/.exec(rest);
-      if (unit && UNIT_WORDS[unit[1].toLowerCase()]) return { q: amount + ' ' + unit[1], i: unit[2] };
+      if (unit && UNIT_WORDS[unit[1].toLowerCase()]) return { q: amount + ' ' + unit[1], i: itemText(unit[2]) };
       return { q: amount, i: rest };
     }
 
@@ -2400,7 +2421,7 @@
       var count = WORD_NUMBERS[word[1].toLowerCase()] || 1;
       var after = word[2];
       var afterUnit = /^([a-zA-Z]+)\b\s*(.*)$/.exec(after);
-      if (afterUnit && UNIT_WORDS[afterUnit[1].toLowerCase()]) return { q: count + ' ' + afterUnit[1], i: afterUnit[2] };
+      if (afterUnit && UNIT_WORDS[afterUnit[1].toLowerCase()]) return { q: count + ' ' + afterUnit[1], i: itemText(afterUnit[2]) };
       return { q: String(count), i: after };
     }
 
@@ -2778,6 +2799,66 @@
     try { localStorage.setItem(SHOP_KEY, JSON.stringify(shop)); } catch (e) {}
   }
 
+  /* the lines taken off the shelf. The tick is a mark beside a line, not a
+     change to it: the item stays until it is removed, so a wrong tick costs
+     nothing and the list still says what was bought. */
+  var SHOP_DONE_KEY = 'cookad.shop.done.v1';
+  var shopDone = null;
+
+  function loadShopDone() {
+    if (shopDone) return shopDone;
+    shopDone = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem(SHOP_DONE_KEY));
+      if (Array.isArray(raw)) {
+        shopDone = raw.filter(function (key) { return typeof key === 'string' && key; });
+      }
+    } catch (e) {}
+    return shopDone;
+  }
+
+  function saveShopDone() {
+    try { localStorage.setItem(SHOP_DONE_KEY, JSON.stringify(loadShopDone())); } catch (e) {}
+  }
+
+  function shopTicked(line) {
+    return loadShopDone().indexOf(shopLineKey(line)) > -1;
+  }
+
+  function shopTick(line) {
+    var key = shopLineKey(line);
+    var list = loadShopDone();
+    shopDone = list.indexOf(key) > -1
+      ? list.filter(function (item) { return item !== key; })
+      : list.concat([key]);
+    saveShopDone();
+  }
+
+  function shopForget(line) {
+    var key = shopLineKey(line);
+    var list = loadShopDone();
+    if (list.indexOf(key) < 0) return;
+    shopDone = list.filter(function (item) { return item !== key; });
+    saveShopDone();
+  }
+
+  function shopCountText(lines) {
+    if (!lines.length) return '';
+    var ticked = lines.filter(shopTicked).length;
+    return lines.length + (lines.length === 1 ? ' item' : ' items') +
+      (ticked ? ' \u00b7 ' + ticked + ' ticked' : '');
+  }
+
+  /* the tick and the words are one label, so a press anywhere on the line
+     marks it; the cross beside them stays a button of its own */
+  function shopTickHTML(line) {
+    return '<label class="shop-tick-label">' +
+        '<input class="shop-tick" type="checkbox" data-shop-tick="' + esc(line) + '"' +
+          (shopTicked(line) ? ' checked' : '') + '>' +
+        '<span>' + esc(line) + '</span>' +
+      '</label>';
+  }
+
   /* the line as it is written, so the same item at another amount is a
      different line on the list */
   function shopLineKey(line) {
@@ -2848,6 +2929,7 @@
     var key = shopLineKey(line);
     shop = loadShop().filter(function (item) { return shopLineKey(item) !== key; });
     saveShop();
+    shopForget(line);
   }
 
   /* the stores a list line can be ordered from. These are search links into
@@ -2896,8 +2978,8 @@
       return '<li class="shop-empty">Nothing on the list yet. Add the missing ingredients from a recipe.</li>';
     }
     return items.map(function (item) {
-      return '<li class="shop-item">' +
-          '<div class="shop-item-main"><span>' + esc(item) + '</span>' +
+      return '<li class="shop-item' + (shopTicked(item) ? ' shop-item--done' : '') + '">' +
+          '<div class="shop-item-main">' + shopTickHTML(item) +
             '<button class="shop-remove" type="button" data-shop-remove="' + esc(item) + '" aria-label="Remove ' + esc(item) + ' from the shopping list">&times;</button>' +
           '</div>' +
           shopBuyHTML(item) +
@@ -2905,16 +2987,19 @@
     }).join('');
   }
 
+  function paintShopCount() {
+    var count = document.getElementById('shopCount');
+    if (count) count.textContent = shopCountText(loadShop());
+  }
+
   function paintShop() {
     var list = document.getElementById('shopList');
     if (list) list.innerHTML = shopListHTML();
 
-    var items = loadShop();
-    var count = document.getElementById('shopCount');
-    if (count) count.textContent = items.length ? items.length + (items.length === 1 ? ' item' : ' items') : '';
+    paintShopCount();
 
     var clear = document.getElementById('shopClear');
-    if (clear) clear.hidden = !items.length;
+    if (clear) clear.hidden = !loadShop().length;
   }
 
   function findPantryRow(bookKey, pageId, slug) {
@@ -2931,7 +3016,7 @@
   function rowShopLines(row) {
     var id = bookRecipeKey(row.bookKey, row.page.id, row.dish.slug);
     var serves = row.dish.serves || 1;
-    var factor = (state.servings[id] || serves) / serves;
+    var factor = (state.servings[id] || weekServesForKey(id) || serves) / serves;
     return missingFromLines(row.dish.ingredients, null, factor).missing;
   }
 
@@ -3020,6 +3105,7 @@
             : '<p class="pantry-missing">Missing: ' + esc(rowShopLines(row).slice(0, 4).join(', ')) +
                 (row.missing.length > 4 ? ' and ' + (row.missing.length - 4) + ' more' : '') + '</p>') +
           (ready ? '' : shopButtonHTML(row)) +
+          weekPlanButtonHTML(row) +
         '</div>' +
         '<span class="pantry-badge' + (ready ? ' pantry-badge--ready' : '') + '">' +
           (ready ? 'Ready to cook' : row.missing.length + ' missing') +
@@ -3152,6 +3238,29 @@
 
     /* a row's missing ingredients go on the list in one press */
     document.getElementById('pantryList').addEventListener('click', function (event) {
+      var planButton = event.target.closest('[data-plan-book]');
+      if (planButton) {
+        var planned = planButton.getAttribute('data-plan-book');
+        var plannedPage = planButton.getAttribute('data-plan-page');
+        var plannedSlug = planButton.getAttribute('data-plan-slug');
+        var put = weekAdd(planned, plannedPage, plannedSlug);
+
+        paintPantryResults();
+
+        var planStatus = document.getElementById('pantryStatus');
+        if (planStatus) {
+          planStatus.innerHTML = (put
+            ? 'Added to the week plan. '
+            : 'That dinner is already in the week plan. ') +
+            '<a class="inline-link" href="#/week">See the week plan</a>';
+        }
+
+        var plannedAgain = document.querySelector('[data-plan-book="' + planned + '"][data-plan-page="' + plannedPage + '"][data-plan-slug="' + plannedSlug + '"]');
+        if (plannedAgain && !plannedAgain.disabled) plannedAgain.focus();
+        else if (planStatus) planStatus.focus();
+        return;
+      }
+
       var button = event.target.closest('[data-shop-book]');
       if (!button) return;
 
@@ -3177,6 +3286,16 @@
       else if (status) status.focus();
     });
 
+    /* a tick marks a line as bought; the line stays until it is removed */
+    document.getElementById('shopList').addEventListener('change', function (event) {
+      var box = event.target.closest('[data-shop-tick]');
+      if (!box) return;
+      shopTick(box.getAttribute('data-shop-tick'));
+      var row = box.closest('.shop-item');
+      if (row) row.classList.toggle('shop-item--done', box.checked);
+      paintShopCount();
+    });
+
     document.getElementById('shopList').addEventListener('click', function (event) {
       var button = event.target.closest('[data-shop-remove]');
       if (!button) return;
@@ -3189,6 +3308,8 @@
       var before = loadShop();
       shop = [];
       saveShop();
+      shopDone = [];
+      saveShopDone();
       paintShop();
       paintPantryResults();
 
@@ -3208,6 +3329,7 @@
      from the same missingFromLines() the pantry and a recipe page use. */
 
   var WEEK_KEY = 'cookad.week.v1';
+  var WEEK_LAST_KEY = 'cookad.week.last.v1';
   var WEEK_PICK_SHOWN = 8;
   var WEEK_ROOM = 7;
   var weekPlan = null;
@@ -3259,6 +3381,45 @@
     history.replaceState(null, '', next);
   }
 
+  /* the plan that a clear or a shared link replaces. It is kept, so the same
+     dinners can be planned again in one press instead of picked again. */
+  function rememberWeek(items) {
+    var keep = [];
+    (items || []).forEach(function (item) {
+      if (!findBookRecipe(item.bookKey, item.page, item.slug)) return;
+      keep.push({ bookKey: item.bookKey, page: item.page, slug: item.slug, serves: item.serves });
+    });
+    if (!keep.length) return;
+    try { localStorage.setItem(WEEK_LAST_KEY, JSON.stringify(keep.slice(0, WEEK_ROOM))); } catch (e) {}
+  }
+
+  function loadWeekLast() {
+    var out = [];
+    try {
+      var raw = JSON.parse(localStorage.getItem(WEEK_LAST_KEY));
+      if (!Array.isArray(raw)) return out;
+      raw.forEach(function (entry) {
+        var ref = entry && findBookRecipe(entry.bookKey, entry.page, entry.slug);
+        if (!ref) return;
+        var serves = Number(entry.serves);
+        out.push({
+          bookKey: entry.bookKey, page: entry.page, slug: entry.slug,
+          serves: serves >= SERVE_MIN && serves <= SERVE_MAX ? serves : ref.dish.serves
+        });
+      });
+    } catch (e) {}
+    return out.slice(0, WEEK_ROOM);
+  }
+
+  /* the last plan back, in the order it was cooked */
+  function weekRestoreLast() {
+    var last = loadWeekLast();
+    if (!last.length) return 0;
+    weekPlan = last.map(function (item) { return { bookKey: item.bookKey, page: item.page, slug: item.slug, serves: item.serves }; });
+    saveWeek();
+    return weekPlan.length;
+  }
+
   function weekFind(bookKey, pageId, slug) {
     var list = loadWeek();
     for (var i = 0; i < list.length; i++) {
@@ -3296,9 +3457,49 @@
     saveWeek();
   }
 
+  /* the recipe page moves the plan's size too, so a dinner never has two */
+  function weekSetServesTo(key, serves) {
+    var text = String(key || '');
+    if (text.indexOf('book:') !== 0) return;
+    var bits = text.slice(5).split('/');
+    if (bits.length < 3) return;
+    var item = weekFind(bits[0], bits[1], bits[2]);
+    if (!item) return;
+    item.serves = Math.max(SERVE_MIN, Math.min(SERVE_MAX, Number(serves) || item.serves));
+    saveWeek();
+  }
+
   /* snacks, sweets, drinks and breakfasts are not a dinner to plan */
   function weekDinner(dish) {
     return ['Snack', 'Sweet', 'Drink', 'Breakfast'].indexOf(dish.kind) < 0;
+  }
+
+  /* the pantry ranks dinners but cannot pass one on; this button does */
+  function weekPlanButtonHTML(row) {
+    if (!weekDinner(row.dish)) return '';
+
+    var inPlan = weekFind(row.bookKey, row.page.id, row.dish.slug);
+    var name = esc(row.dish.name);
+
+    return '<button class="pantry-add-list pantry-plan" type="button"' +
+        ' data-plan-book="' + row.bookKey + '"' +
+        ' data-plan-page="' + esc(row.page.id) + '"' +
+        ' data-plan-slug="' + esc(row.dish.slug) + '"' +
+        ' aria-label="' + (inPlan
+          ? name + ' is in the week plan'
+          : 'Add ' + name + ' to the week plan') + '"' +
+        (inPlan ? ' disabled' : '') + '>' +
+        (inPlan ? 'In the week plan' : 'Plan this dinner') +
+      '</button>';
+  }
+
+  /* the timers the method names, added up: a rough length for a weeknight.
+     Prep that the prose does not time is not guessed at. */
+  function bookDishMinutes(dish) {
+    var seconds = 0;
+    (dish.steps || []).forEach(function (step) { if (step.timer) seconds += step.timer; });
+    if (!seconds) return 0;
+    return Math.max(1, Math.round(seconds / 60));
   }
 
   /* every ingredient of the plan that the pantry does not cover, with the
@@ -3323,6 +3524,15 @@
     });
 
     return parts;
+  }
+
+  function paintWeekShopCount() {
+    var count = document.getElementById('weekShopCount');
+    if (!count) return;
+    var lines = loadWeek().length
+      ? weekShopping().map(function (item) { return item.line; })
+      : [];
+    count.textContent = shopCountText(lines);
   }
 
   /* “1 ½ cup”, “2 cups”, “4”: the number and the unit, so two dinners that
@@ -3375,39 +3585,40 @@
         groups.push(group);
       }
 
-      var text = ingredientText(part);
-      var same = group.parts.some(function (other) { return ingredientText(other) === text; });
-      if (!same) group.parts.push(part);
+      /* every dinner's amount counts, even when two read the same: two
+         teaspoons in two dinners are two teaspoons to buy */
+      group.parts.push(part);
       if (group.dishes.indexOf(part.dish) < 0) group.dishes.push(part.dish);
     });
 
     return groups.map(function (group) {
-      var qtys = group.parts.map(function (part) { return weekQty(part.q); });
-      var unit = null;
-      var canSum = group.parts.length > 1;
-
-      if (canSum) {
-        qtys.forEach(function (qty) {
-          if (!qty) { canSum = false; return; }
-          var base = qty.unit.toLowerCase().replace(/s$/, '');
-          if (unit === null) unit = base;
-          else if (unit !== base) canSum = false;
-        });
-      }
-
-      var line;
-      if (canSum) {
-        var total = qtys.reduce(function (sum, qty) { return sum + qty.value; }, 0);
-        var unitText = weekUnitText(qtys[0].unit, total);
-        line = formatAmount(total) + (unitText ? ' ' + unitText : '') + ' ' + group.parts[0].i;
-      } else if (group.parts.length === 1) {
-        line = ingredientText(group.parts[0]);
-      } else {
-        line = group.parts.map(function (part) { return ingredientText(part); }).join(' + ');
-      }
-
-      return { line: line, dishes: group.dishes };
+      return { line: weekMergeLine(group.parts), dishes: group.dishes };
     });
+  }
+
+  /* one line for one thing to buy: added up when the amounts share a unit,
+     both amounts shown when they do not, so nothing is guessed */
+  function weekMergeLine(parts) {
+    var qtys = parts.map(function (part) { return weekQty(part.q); });
+    var unit = null;
+    var canSum = parts.length > 1;
+
+    if (canSum) {
+      qtys.forEach(function (qty) {
+        if (!qty) { canSum = false; return; }
+        var base = qty.unit.toLowerCase().replace(/s$/, '');
+        if (unit === null) unit = base;
+        else if (unit !== base) canSum = false;
+      });
+    }
+
+    if (canSum) {
+      var total = qtys.reduce(function (sum, qty) { return sum + qty.value; }, 0);
+      var unitText = weekUnitText(qtys[0].unit, total);
+      return formatAmount(total) + (unitText ? ' ' + unitText : '') + ' ' + parts[0].i;
+    }
+    if (parts.length === 1) return ingredientText(parts[0]);
+    return parts.map(function (part) { return ingredientText(part); }).join(' + ');
   }
 
   function weekPickRowHTML(entry) {
@@ -3419,7 +3630,8 @@
     return '<li class="week-pick">' +
         '<div class="week-pick-body">' +
           '<a class="pantry-name" href="' + bookRecipeHref(entry.bookKey, entry.page.id, entry.dish.slug) + '">' + esc(entry.dish.name) + '</a>' +
-          '<p class="pantry-meta">' + esc(where) + ' &middot; ' + esc(entry.dish.kind) + ' &middot; serves ' + entry.dish.serves + '</p>' +
+          '<p class="pantry-meta">' + esc(where) + ' &middot; ' + esc(entry.dish.kind) + ' &middot; serves ' + entry.dish.serves +
+            (bookDishMinutes(entry.dish) ? ' &middot; ' + bookDishMinutes(entry.dish) + ' min of timers' : '') + '</p>' +
         '</div>' +
         '<button class="pantry-add-list" type="button"' +
           ' data-week-add="' + entry.bookKey + '"' +
@@ -3431,7 +3643,7 @@
   }
 
   /* the books divided into their pages, for the region picker */
-  function weekRegionOptions() {
+  function bookRegionOptions() {
     return ['india', 'world'].map(function (bookKey) {
       var book = BOOKS[bookKey];
       return '<optgroup label="' + esc(bookKey === 'india' ? 'India' : 'The world') + '">' + book.items.map(function (page) {
@@ -3514,7 +3726,8 @@
     return '<li class="week-row">' +
         '<div class="week-row-body">' +
           '<a class="pantry-name" href="' + bookRecipeHref(item.bookKey, item.page, item.slug) + '">' + name + '</a>' +
-          '<p class="pantry-meta">' + esc(where) + ' &middot; ' + esc(ref.dish.kind) + '</p>' +
+          '<p class="pantry-meta">' + esc(where) + ' &middot; ' + esc(ref.dish.kind) +
+            (bookDishMinutes(ref.dish) ? ' &middot; ' + bookDishMinutes(ref.dish) + ' min of timers' : '') + '</p>' +
         '</div>' +
         '<div class="servings week-servings" role="group" aria-label="Servings for ' + name + '">' +
           '<span class="servings-label">Servings</span>' +
@@ -3539,6 +3752,18 @@
 
     var clear = document.getElementById('weekClear');
     if (clear) clear.hidden = !items.length;
+
+    /* the plan the last clear or link replaced, back in one press */
+    var restore = document.getElementById('weekRestore');
+    if (restore) {
+      var last = loadWeekLast();
+      restore.hidden = !last.length;
+      if (last.length) {
+        restore.textContent = last.length === 1
+          ? 'Use last week\u2019s dinner'
+          : 'Use last week\u2019s ' + last.length + ' dinners';
+      }
+    }
 
     var count = document.getElementById('weekCount');
     if (count) {
@@ -3573,8 +3798,8 @@
     }
 
     return items.map(function (item) {
-      return '<li class="shop-item">' +
-          '<div class="shop-item-main"><span>' + esc(item.line) + '</span></div>' +
+      return '<li class="shop-item' + (shopTicked(item.line) ? ' shop-item--done' : '') + '">' +
+          '<div class="shop-item-main">' + shopTickHTML(item.line) + '</div>' +
           '<p class="week-for">For ' + esc(item.dishes.join(', ')) + '</p>' +
           shopBuyHTML(item.line) +
         '</li>';
@@ -3589,12 +3814,7 @@
     var items = planned ? weekShopping() : [];
     list.innerHTML = weekShopHTML();
 
-    var count = document.getElementById('weekShopCount');
-    if (count) {
-      count.textContent = items.length
-        ? items.length + (items.length === 1 ? ' item' : ' items')
-        : '';
-    }
+    paintWeekShopCount();
 
     var add = document.getElementById('weekShopAdd');
     if (add) {
@@ -3639,7 +3859,9 @@
     });
 
     if (!next.length) return;
-    weekPlan = next;
+    /* the plan the link replaces can be planned again in one press */
+    rememberWeek(loadWeek());
+    weekPlan = next.slice(0, WEEK_ROOM);
     saveWeek();
   }
 
@@ -3691,7 +3913,7 @@
                 '<label class="week-filter"><span class="tool-label">Region</span>' +
                   '<select class="field-input" id="weekRegion">' +
                     '<option value="">Any region</option>' +
-                    weekRegionOptions() +
+                    bookRegionOptions() +
                   '</select>' +
                 '</label>' +
               '</div>' +
@@ -3718,6 +3940,7 @@
                 '<button class="link" type="button" id="weekClear">Clear the plan</button>' +
                 '<button class="btn btn--small btn--ghost" type="button" id="weekPrint">Print this plan</button>' +
                 '<button class="btn btn--small btn--ghost" type="button" id="weekShare">Copy the week\u2019s link</button>' +
+                '<button class="btn btn--small btn--ghost" type="button" id="weekRestore" hidden></button>' +
               '</div>' +
               '<p class="week-status" id="weekStatus" role="status" tabindex="-1"></p>' +
               '<ol class="week-list" id="weekPlanList"></ol>' +
@@ -3868,6 +4091,7 @@
 
     document.getElementById('weekClear').addEventListener('click', function () {
       var before = loadWeek();
+      rememberWeek(before);
       weekPlan = [];
       saveWeek();
       paintWeekPicks(input.value);
@@ -3885,6 +4109,23 @@
 
     document.getElementById('weekPrint').addEventListener('click', function () {
       window.print();
+    });
+
+    document.getElementById('weekRestore').addEventListener('click', function () {
+      var count = weekRestoreLast();
+
+      paintWeekPicks(input.value);
+      paintWeekPantry();
+      paintWeekPlan();
+      paintWeekShop();
+
+      var status = document.getElementById('weekStatus');
+      if (status) {
+        status.textContent = count
+          ? (count === 1 ? 'Last week\u2019s dinner is' : 'Last week\u2019s ' + count + ' dinners are') + ' back in the plan.'
+          : 'There is no earlier plan to bring back.';
+        status.focus();
+      }
     });
 
     document.getElementById('weekShare').addEventListener('click', function () {
@@ -3906,6 +4147,16 @@
         if (status) status.textContent = 'Copy the link from the address bar to share this week.';
         if (status) status.focus();
       });
+    });
+
+    /* the week's list ticks off the same way the pantry's does */
+    document.getElementById('weekShopList').addEventListener('change', function (event) {
+      var box = event.target.closest('[data-shop-tick]');
+      if (!box) return;
+      shopTick(box.getAttribute('data-shop-tick'));
+      var row = box.closest('.shop-item');
+      if (row) row.classList.toggle('shop-item--done', box.checked);
+      paintWeekShopCount();
     });
 
     document.getElementById('weekShopAdd').addEventListener('click', function () {
@@ -4045,18 +4296,36 @@
       return;
     }
 
-    var results = searchBooks(value);
+    var results = searchBooks(value).filter(function (result) { return searchKeep(result.entry); });
     var shown = results.slice(0, SEARCH_SHOWN);
     list.innerHTML = shown.map(searchRowHTML).join('');
     if (!status) return;
 
+    var filter = searchFilterValue();
+    var tail = filter.book || filter.region ? ' under that filter' : '';
+
     if (!results.length) {
-      status.textContent = 'No recipe matches \u201c' + value + '\u201d.';
+      status.textContent = 'No recipe matches \u201c' + value + '\u201d' + tail + '.';
     } else if (results.length > shown.length) {
-      status.textContent = 'First ' + shown.length + ' of ' + results.length + ' recipes match \u201c' + value + '\u201d.';
+      status.textContent = 'First ' + shown.length + ' of ' + results.length + ' recipes match \u201c' + value + '\u201d' + tail + '.';
     } else {
-      status.textContent = results.length + (results.length === 1 ? ' recipe matches \u201c' : ' recipes match \u201c') + value + '\u201d.';
+      status.textContent = results.length + (results.length === 1 ? ' recipe matches \u201c' : ' recipes match \u201c') + value + '\u201d' + tail + '.';
     }
+  }
+
+  /* the same two narrowings the week picker has, so a search for “dal” can
+     be kept to one book or one state instead of both books at once */
+  function searchFilterValue() {
+    var book = document.getElementById('searchBook');
+    var region = document.getElementById('searchRegion');
+    return { book: book ? book.value : '', region: region ? region.value : '' };
+  }
+
+  function searchKeep(entry) {
+    var filter = searchFilterValue();
+    if (filter.book && entry.bookKey !== filter.book) return false;
+    if (filter.region && filter.region !== entry.bookKey + '/' + entry.page.id) return false;
+    return true;
   }
 
   function renderSearch(query) {
@@ -4074,6 +4343,21 @@
           '<input class="field-input" id="searchInput" type="search" autocomplete="off" aria-label="Search the recipes" placeholder="sannas, tamarind, Goa" value="' + esc(value) + '">' +
           '<button class="btn btn--small btn--primary" type="submit">Search</button>' +
         '</form>' +
+        '<div class="week-filters search-filters">' +
+          '<label class="week-filter"><span class="tool-label">Book</span>' +
+            '<select class="field-input" id="searchBook">' +
+              '<option value="">Both books</option>' +
+              '<option value="india">India</option>' +
+              '<option value="world">The world</option>' +
+            '</select>' +
+          '</label>' +
+          '<label class="week-filter"><span class="tool-label">Region</span>' +
+            '<select class="field-input" id="searchRegion">' +
+              '<option value="">Any region</option>' +
+              bookRegionOptions() +
+            '</select>' +
+          '</label>' +
+        '</div>' +
         '<p class="search-status" id="searchStatus" role="status"></p>' +
         '<ol class="search-list" id="searchList"></ol>' +
         '<p class="page-foot"><a class="back" href="#/india">&larr; India by state</a> &middot; <a class="back" href="#/world">World by country &rarr;</a></p>' +
@@ -4096,6 +4380,11 @@
     input.addEventListener('input', function () {
       syncHash();
       paintSearch(input.value);
+    });
+
+    ['searchBook', 'searchRegion'].forEach(function (id) {
+      var select = document.getElementById(id);
+      if (select) select.addEventListener('change', function () { paintSearch(input.value); });
     });
 
     form.addEventListener('submit', function (event) {
@@ -4411,6 +4700,24 @@
     main.focus();
     main.scrollIntoView();
   });
+
+  /* the week's rules are pure functions with a browser around them.
+     scripts/test-week.js loads this file with a small stub and stops here, so
+     the adding-up and the link reading can be checked without a page. */
+  if (typeof module === 'object' && module && module.exports) {
+    module.exports = {
+      weekQty: weekQty,
+      weekUnitText: weekUnitText,
+      weekMergeLine: weekMergeLine,
+      weekShopping: weekShopping,
+      weekFromHash: weekFromHash,
+      loadWeek: loadWeek,
+      setWeek: function (list) { weekPlan = list; saveWeek(); },
+      eachBookDish: eachBookDish,
+      weekDinner: weekDinner
+    };
+    return;
+  }
 
   window.addEventListener('hashchange', route);
 

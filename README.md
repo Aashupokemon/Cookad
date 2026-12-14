@@ -78,6 +78,10 @@ plurals (`chilli` finds `chillies`) and, from four letters, the start of a longe
 finds `sannas`). The box updates the address as you type (`#/search/red chilli`), so a search can be
 linked or reopened, and the first 40 hits are shown with a count.
 
+A Book and a Region picker sit under the box, the same two the week picker uses. They narrow the
+hits to one book, or to one state or country, so a search for "dal" can be kept to the India book
+and the count says the hits are "under that filter".
+
 ## Pantry matcher
 
 `#/pantry` (also in the menu) asks what is in the kitchen and ranks all 480 book recipes by how
@@ -91,6 +95,10 @@ entry appears in it, with plural and prefix tolerance (`chilli` covers `dried re
 chillies` needs both words). Rows show the count kept, the ingredients still missing and a
 "Ready to cook" badge at zero; each name links to its recipe page. Nothing is authored for the
 matcher beyond the page itself.
+
+Every row also has a "Plan this dinner" button, which puts that dinner in the week plan in one
+press and then reads "In the week plan". The ranking and the plan are one Sunday job, so the button
+hands the dinner on instead of the reader writing its name down.
 
 ### The shopping list
 
@@ -107,6 +115,12 @@ size and the new amount takes the old line's place, so one item never sits on th
 
 A row on the pantry page follows the same rule: if you opened that recipe and picked a size, the row
 shows and adds the amounts for that size.
+
+In the shop, each line has a tick box. A tick marks the item as bought and crosses it off without
+taking it off the list, so a wrong tick costs nothing and the list still says what was picked up.
+The count beside the heading reads "8 items · 3 ticked". The ticks are kept in `localStorage` under
+`cookad.shop.done.v1`; removing a line or clearing the list clears its ticks too. The week's list
+under `#/week` ticks off the same way, because it is the same shopping.
 
 Each line carries the shops it can be ordered from — Blinkit, Zepto, BigBasket and DMart Ready — as a
 link that opens that shop's own search for the item. The amount is dropped from the search
@@ -141,6 +155,15 @@ capped at seven dinners, the length of a week.
 A clear or a big add leaves an Undo link beside it, because the week list and the shop list can be
 long enough that a wrong press costs real work. The undo keeps the list as it was before that press
 and is spent once used.
+
+The plan the last clear or shared link replaced is kept, and "Use last week's 3 dinners" puts it
+back in one press. Most weeks repeat a few dinners, so this is quicker than picking them again.
+
+Each dinner on the plan also shows "45 min of timers": the durations its method names, added up.
+Only the timed steps are counted, so it is a fair guide to a weeknight and never a guess at prep.
+
+A dinner has one size. Picking a size on its recipe page moves the same dinner in the plan, and a
+dinner planned at six opens its recipe page at six.
 
 ### Sharing a week or a dish
 
@@ -184,9 +207,13 @@ depend on the ingredient, so the site does not guess them.
 
 The site opens without a network. `sw.js` caches the shell on install and every other file as it is
 first loaded, and every request is network-first, so a new deploy arrives as soon as the phone is
-online and the cache is only the fallback. `manifest.webmanifest` with `assets/icon.svg` makes it
-installable to the home screen, and the worker is registered only where the browser has one, so a
-browser without it still gets the whole app.
+online and the cache is only the fallback. `manifest.webmanifest` with the icon makes it installable
+to the home screen, and the worker is registered only where the browser has one, so a browser
+without it still gets the whole app.
+
+The icon comes in three files: `assets/icon.svg` for the manifest, and `assets/icon-180.png` and
+`assets/icon-512.png`, drawn by `node scripts/make-icon.js` from the same shapes. iOS ignores an SVG
+for a home screen shortcut and would show a blank tile, so the 180 px PNG is the one it gets.
 
 ## Keyboard and screen readers
 
@@ -223,8 +250,20 @@ meal tags (and a `hot` or `cold` drink tag on drinks), whole numbers for minutes
 taste values from 0 to 100, a photo that exists in `assets/img/`, and a skeleton, soul cards and
 swaps that are all filled in.
 
+Ingredient lines are checked the same way. A line that starts with a quantity word and no number
+(`'Pinch saffron'`) has no amount to scale, so it is reported instead of quietly reading as a plain
+ingredient: write it as `'A pinch of saffron'`. The count of lines that do carry a number is printed,
+so the amountless "Salt", "Water" and "to serve" lines stay visible rather than hidden.
+
 It prints every problem it finds and exits 1, and `.github/workflows/validate-books.yml` runs it on
 every push so a half-finished recipe fails the build instead of the page.
+
+`node scripts/test-week.js` checks the week plan's rules without a browser: it loads `js/app.js`
+with a small stub, which stops before it renders anything and hands the week functions over. It
+checks that fractions and weights read as written, that two dinners needing the same thing share
+one row and are added up only when their units match, and that a shared link keeps seven dinners,
+drops repeats and skips an unknown recipe. The same workflow runs it, so a wrong total fails the
+build.
 
 ## Run it locally
 
@@ -252,4 +291,8 @@ sw.js             the service worker: cache on install, network-first after
 manifest.webmanifest  installs the site to the home screen
 assets/img/       dish photos
 assets/icon.svg   the app icon
+assets/icon-180.png  the icon iOS takes for a home screen shortcut
+assets/icon-512.png  the icon for an installed app
+scripts/make-icon.js    draws both PNG icons
+scripts/test-week.js    checks the week plan's rules without a browser
 ```

@@ -1673,6 +1673,29 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 .shop-remove:hover { background: var(--tomato-soft); color: var(--tomato); }
 .shop-empty { font-size: 12.5px; color: var(--muted); }
 
+/* the tick beside a line: a press on the words marks the item bought, so the
+   target is the line and not a small box */
+.shop-tick-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+.shop-tick {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  accent-color: var(--herb);
+  cursor: pointer;
+}
+.shop-item--done .shop-tick-label span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
 /* the order links: a search at each shop, opening in its own tab */
 .shop-buy {
   display: flex;
@@ -1714,6 +1737,7 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   color: var(--herb);
   cursor: default;
 }
+.pantry-plan { margin-left: 6px; }
 .pantry-status { margin: 0 0 10px; font-size: 12.5px; font-weight: 600; color: var(--herb); }
 .pantry-status:empty { display: none; }
 
@@ -1744,7 +1768,9 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
   flex-wrap: wrap;
 }
 .week-search { margin: 0; max-width: none; }
-.week-filters { display: flex; gap: 12px; flex-wrap: wrap; }
+.week-filters,
+.search-filters { display: flex; gap: 12px; flex-wrap: wrap; }
+.search-filters { margin: 14px 0 0; max-width: 640px; }
 .week-filter { display: grid; gap: 4px; flex: 1 1 150px; min-width: 0; }
 .week-filter .field-input { width: 100%; }
 .week-add-all { justify-self: start; }
@@ -1789,6 +1815,17 @@ textarea.field-input { resize: vertical; line-height: 1.55; }
 
 @media (max-width: 860px) {
   .week { grid-template-columns: 1fr; gap: 24px; }
+}
+
+@media (max-width: 560px) {
+  /* on a phone the dinner name takes the row and its controls sit under it */
+  .week { gap: 18px; }
+  .week-card { padding: 16px 14px 12px; }
+  .week-row { gap: 8px 10px; align-items: flex-start; }
+  .week-row-body { flex: 1 1 100%; }
+  .week-plan-head { gap: 8px; }
+  .week-plan-head .btn { flex: 1 1 auto; }
+  .week-filter { flex: 1 1 100%; }
 }
 
 /* ---------- search ---------- */

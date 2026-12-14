@@ -3,7 +3,7 @@
    deploy arrives as soon as the phone is online and the cache is only the
    fallback. A cook never sees a page older than the last one that loaded. */
 
-var CACHE = 'cookad-v1';
+var CACHE = 'cookad-v2';
 var SHELL = [
   './',
   'index.html',
@@ -14,7 +14,9 @@ var SHELL = [
   'js/india-extra.js',
   'js/world.js',
   'js/app.js',
-  'assets/icon.svg'
+  'assets/icon.svg',
+  'assets/icon-180.png',
+  'assets/icon-512.png'
 ];
 
 self.addEventListener('install', function (event) {

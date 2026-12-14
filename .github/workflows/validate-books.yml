@@ -18,3 +18,6 @@ jobs:
 
       - name: Validate the dishes and both books
         run: node scripts/validate-books.js
+
+      - name: Check the week plan's rules
+        run: node scripts/test-week.js

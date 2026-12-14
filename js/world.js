@@ -282,7 +282,7 @@ window.WORLD_COUNTRIES = [
         ingredients: ['6 apples', '100 g sugar', '80 g butter', '1 sheet puff pastry', 'Lemon'],
         steps: ['Melt sugar to a dark caramel in an ovenproof pan and add butter.', 'Pack in the apple halves tight and cook ten minutes on the hob.', 'Cover with pastry, tuck the edges, bake, then invert while hot.'] },
       { name: 'Crepes', kind: 'Sweet', blurb: 'Thin batter rested an hour, cooked in a hot pan with a swirl.',
-        ingredients: ['125 g flour', '2 eggs', '300 ml milk', '30 g melted butter', 'Pinch salt'],
+        ingredients: ['125 g flour', '2 eggs', '300 ml milk', '30 g melted butter', 'A pinch of salt'],
         steps: ['Whisk everything smooth and rest the batter in the fridge.', 'Swirl a thin layer in a hot buttered pan and cook a minute a side.', 'Fill with lemon and sugar, or ham and cheese, and fold.'] },
       { name: 'Bouillabaisse', kind: 'Soup', blurb: 'Marseille fish stew with saffron, fennel and a rouille on toast.',
         ingredients: ['1 kg mixed fish', '1 fennel bulb', '2 tomatoes', '1 pinch saffron', 'Orange peel'],
@@ -294,7 +294,7 @@ window.WORLD_COUNTRIES = [
     note: 'Sweet and savoury together: preserved lemon, ras el hanout, and meat cooked until it gives.',
     dishes: [
       { name: 'Chicken Tagine with Preserved Lemon', kind: 'Main', blurb: 'Chicken braised with preserved lemon, olives and saffron until the sauce is syrupy.',
-        ingredients: ['1 chicken, jointed', '1 preserved lemon', '1 cup green olives', '1 tsp ras el hanout', 'Pinch saffron'],
+        ingredients: ['1 chicken, jointed', '1 preserved lemon', '1 cup green olives', '1 tsp ras el hanout', 'A pinch of saffron'],
         steps: ['Rub the chicken with the spices and rest it an hour.', 'Brown the pieces, then add a cup of water and braise covered for forty minutes.', 'Add sliced preserved lemon and olives and reduce until the sauce clings.'] },
       { name: 'Couscous', kind: 'Main', blurb: 'Steamed semolina under a broth of seven vegetables and chickpeas.',
         ingredients: ['300 g couscous', '2 carrots', '2 courgettes', '1 turnip', '1 cup chickpeas'],

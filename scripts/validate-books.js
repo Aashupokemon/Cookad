@@ -36,6 +36,15 @@ const TASTE_KEYS = ['spice', 'salt', 'sweet'];
 
 const problems = [];
 
+/* an ingredient line is read once into an amount and the thing itself. A line
+   that starts with a quantity word and no number (“Pinch saffron”) has no
+   amount to scale, so it is caught here instead of reaching the page. */
+const AMOUNT_LINE = /^(?:(?:\d+(?:[.,]\d+)?\s*[-\u2013]\s*\d+(?:[.,]\d+)?)|(?:(?:\d+\s*\/\s*\d+)|(?:\d+(?:[.,]\d+)?)|[\u00bd\u2153\u2154\u00bc\u00be\u215b\u215c\u215d\u215e])|(?:one|two|three|four|five|six|seven|eight|nine|ten|twelve|a|an))\s+(\S[\s\S]*)$/i;
+const BARE_QUANTITY = /^(pinch|pinches|handful|handfuls|dash|dashes|splash|glug|sprig|sprigs|bunch|bunches|knob|dollop)\b/i;
+
+let ingredientLines = 0;
+let amountLines = 0;
+
 function fail(where, message) {
   problems.push(where + ': ' + message);
 }
@@ -82,7 +91,19 @@ function checkRecipe(recipe, where) {
     fail(label, 'has no ingredients');
   } else {
     recipe.ingredients.forEach((line, index) => {
-      if (!filled(line)) fail(label, 'ingredient ' + (index + 1) + ' is empty');
+      if (!filled(line)) {
+        fail(label, 'ingredient ' + (index + 1) + ' is empty');
+        return;
+      }
+
+      ingredientLines++;
+      const text = String(line).trim();
+
+      if (AMOUNT_LINE.test(text)) {
+        amountLines++;
+      } else if (BARE_QUANTITY.test(text)) {
+        fail(label, 'ingredient ' + (index + 1) + ' \"' + text + '\" has a quantity word but no number, so it cannot be scaled: write it as \"a pinch of ' + text.replace(BARE_QUANTITY, '').trim() + '\"');
+      }
     });
   }
 
@@ -421,3 +442,4 @@ console.log('  Dishes ' + dishCount + ' curated dishes, each with a photo, a ske
 console.log('  India  ' + INDIA_PAGES + ' pages, ' + indiaRecipes + ' recipes (' + INDIA_PER_PAGE + ' a page)');
 console.log('  World  ' + WORLD_PAGES + ' pages, ' + worldRecipes + ' recipes (' + WORLD_PER_PAGE + ' a page)');
 console.log('  Every page is complete and every recipe has a name, kind, blurb, ingredients and steps.');
+console.log('  Amounts  ' + amountLines + ' of ' + ingredientLines + ' ingredient lines carry a number; the rest are salt, water and “to serve” lines.');
