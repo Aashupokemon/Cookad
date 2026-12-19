@@ -129,9 +129,11 @@ check('a snack cannot be planned', api.weekDinner(kinds.Snack), false);
 check('a sweet cannot be planned', api.weekDinner(kinds.Sweet), false);
 check('a drink cannot be planned', api.weekDinner(kinds.Drink), false);
 
-/* four breakfasts were labelled Snack in the data: they are Breakfast now,
+/* breakfasts that were labelled Snack in the data: they are Breakfast now,
    so the picker plans them after the dinners */
-const named = ['Harissa', 'Khambir', 'Siddu', 'Babru'];
+const named = ['Harissa', 'Khambir', 'Siddu', 'Babru',
+  'Indori Poha', 'Faraa', 'Dhuska', 'Galho', 'Sel Roti', 'Sarva Pindi', 'Medu Vada',
+  'Khaman Dhokla', 'Pyaaz Kachori', 'Banh Mi', 'Akara', 'Moi Moi'];
 const byName = {};
 api.eachBookDish((dish) => { if (named.indexOf(dish.name) > -1) byName[dish.name] = dish; });
 check('the snack-labelled breakfasts are plan-able as breakfasts',

@@ -154,10 +154,11 @@ are shown so the list never guesses. Each line keeps its order links, and one bu
 whole list on the pantry shopping list.
 
 The picker lists dinners first and breakfasts after them, so a breakfast can be planned without
-changing the dinner-first order. Snacks, sweets and drinks stay out. Harissa, Khambir, Siddu and
-Babru were labelled Snack in the data and are Breakfast now, so the picker plans them too. Each
-list keeps its own order inside the two groups: the books when browsing, the search ranks when
-searching.
+changing the dinner-first order. Snacks, sweets and drinks stay out. Sixteen dishes that were
+labelled Snack in the data are Breakfast now, from Harissa, Khambir, Siddu and Babru to Indori
+Poha, Faraa, Dhuska, Galho, Sel Roti, Sarva Pindi, Medu Vada, Khaman Dhokla, Pyaaz Kachori, Banh
+Mi, Akara and Moi Moi, so the picker plans them too. Each list keeps its own order inside the two
+groups: the books when browsing, the search ranks when searching.
 
 A Book and a Region picker narrow the list to one book, or to one state or country, and one button
 plans every dish the filter shows, so an Awadhi or a Goan week is two presses. A second card, "From

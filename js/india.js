@@ -104,7 +104,7 @@ window.INDIA_STATES = [
       { name: 'Dal Baati Churma', local: 'दाल बाटी चूरमा', kind: 'Main', blurb: 'Baked wheat balls with panchmel dal and a sweet crumble.',
         ingredients: ['2 cups flour', '1/2 cup ghee', '1 cup mixed dal', '1/2 cup jaggery', '1 tsp cumin'],
         steps: ['Rub ghee into flour and salt, shape firm balls and bake until they crack.', 'Boil the dals with turmeric and temper with cumin and ghee.', 'Crumble a few baati with jaggery and ghee for churma and serve everything together.'] },
-      { name: 'Pyaaz Kachori', local: 'प्याज़ कचौरी', kind: 'Snack', blurb: 'A flaky pastry packed with slow-cooked onion and spice.',
+      { name: 'Pyaaz Kachori', local: 'प्याज़ कचौरी', kind: 'Breakfast', blurb: 'A flaky pastry packed with slow-cooked onion and spice.',
         ingredients: ['2 cups flour', '3 onions, chopped', '1 tsp fennel', '1 tsp coriander powder', 'Oil to fry'],
         steps: ['Cook the onions with the spices until dry and sweet.', 'Make a firm dough, roll small discs, stuff and seal.', 'Fry on low heat so the pastry flakes, and eat hot with tamarind chutney.'] }
     ]
@@ -128,7 +128,7 @@ window.INDIA_STATES = [
       { name: 'Undhiyu', local: 'ઊંધિયું', kind: 'Main', blurb: 'Winter vegetables and muthiya cooked upside down in a sealed pot.',
         ingredients: ['2 baby aubergines', '1 cup purple yam, cubed', '1 cup valor beans', '1/2 cup besan muthiya', '3 tbsp oil'],
         steps: ['Toss the vegetables with green masala and oil.', 'Layer them in a heavy pot with the muthiya on top, sealed with dough.', 'Cook on low heat for forty minutes without opening; turn out and serve with puri.'] },
-      { name: 'Khaman Dhokla', local: 'ખમણ ઢોકળા', kind: 'Snack', blurb: 'A steamed, airy gram flour cake, sweet and sour with a mustard tempering.',
+      { name: 'Khaman Dhokla', local: 'ખમણ ઢોકળા', kind: 'Breakfast', blurb: 'A steamed, airy gram flour cake, sweet and sour with a mustard tempering.',
         ingredients: ['1 cup besan', '1 tsp fruit salt', '1 tbsp sugar', '1 tsp mustard seeds', '2 green chillies'],
         steps: ['Whisk besan, sugar, salt and water into a batter, then fold in the fruit salt.', 'Steam for fifteen minutes and cut into squares.', 'Pour over a tempering of mustard, chilli and curry leaf and a little sugar water.'] }
     ]
@@ -176,7 +176,7 @@ window.INDIA_STATES = [
       { name: 'Dal Bafla', local: 'दाल बाफला', kind: 'Main', blurb: 'Boiled then baked wheat balls, broken into a ghee-rich dal.',
         ingredients: ['2 cups flour', '2 cups mixed dal', '1/2 cup ghee', '1 tsp cumin', 'Salt'],
         steps: ['Shape firm dough balls, boil them for fifteen minutes, then bake until spotted.', 'Cook the dals with turmeric and salt until soft.', 'Crumble the bafla into bowls, pour over the dal and add a spoon of ghee.'] },
-      { name: 'Indori Poha', local: 'पोहा', kind: 'Snack', blurb: 'Flattened rice steamed with turmeric and topped with sev and fennel.',
+      { name: 'Indori Poha', local: 'पोहा', kind: 'Breakfast', blurb: 'Flattened rice steamed with turmeric and topped with sev and fennel.',
         ingredients: ['2 cups poha', '1 onion, chopped', '1 tsp mustard seeds', '1 tbsp sev', '1 tsp fennel seeds'],
         steps: ['Rinse the poha and leave it to soften.', 'Temper mustard, onion and turmeric, then fold in the poha and steam for three minutes.', 'Top with sev, fennel, coriander and lemon.'] }
     ]
@@ -188,7 +188,7 @@ window.INDIA_STATES = [
       { name: 'Aamat', local: 'आमट', kind: 'Main', blurb: 'A thin, spiced vegetable curry with a smoky edge.',
         ingredients: ['2 cups mixed vegetables', '1 tbsp ginger garlic', '1 tsp garam masala', '1 cup rice water', '2 tbsp oil'],
         steps: ['Fry ginger, garlic and onion, then add the vegetables.', 'Pour in strained rice water and simmer until soft.', 'Finish with garam masala and coriander; serve with plain rice.'] },
-      { name: 'Faraa', local: 'फरा', kind: 'Snack', blurb: 'Rice flour dumplings stuffed with spiced lentils and steamed.',
+      { name: 'Faraa', local: 'फरा', kind: 'Breakfast', blurb: 'Rice flour dumplings stuffed with spiced lentils and steamed.',
         ingredients: ['2 cups rice flour', '1/2 cup chana dal, soaked', '1 tsp cumin', '2 green chillies', 'Oil'],
         steps: ['Cook the dal with cumin and chilli until dry and mash it.', 'Knead rice flour with hot water, shape cups, fill and seal.', 'Steam for fifteen minutes; eat with chutney or a little ghee.'] }
     ]
@@ -212,7 +212,7 @@ window.INDIA_STATES = [
       { name: 'Rugra ki Sabzi', local: 'रुगड़ा की सब्जी', kind: 'Main', blurb: 'Wild mushrooms cooked dry with garlic and chilli.',
         ingredients: ['400 g mushrooms', '1 onion, chopped', '4 garlic cloves', '2 green chillies', '2 tbsp mustard oil'],
         steps: ['Wash the mushrooms and split them.', 'Fry onion, garlic and chilli in mustard oil, then add the mushrooms.', 'Cook dry until they squeak, and serve with rice.'] },
-      { name: 'Dhuska', local: 'धुसका', kind: 'Snack', blurb: 'Rice and lentil batter fried into soft, savoury pancakes.',
+      { name: 'Dhuska', local: 'धुसका', kind: 'Breakfast', blurb: 'Rice and lentil batter fried into soft, savoury pancakes.',
         ingredients: ['1 cup rice, soaked', '1/2 cup urad dal, soaked', '1 onion, chopped', '2 green chillies', 'Oil'],
         steps: ['Grind the rice and dal into a thick batter and ferment it for four hours.', 'Fold in onion and chilli.', 'Fry ladlefuls into thick pancakes; serve with aloo curry.'] }
     ]
@@ -272,7 +272,7 @@ window.INDIA_STATES = [
       { name: 'Smoked Pork with Bamboo Shoot', local: 'Vahkhü', kind: 'Main', blurb: 'Pork and fermented bamboo shoot stewed with almost nothing else.',
         ingredients: ['500 g smoked pork', '1 cup bamboo shoot', '2 green chillies', '1 tsp ginger', 'Salt'],
         steps: ['Cut the pork into chunks and put it in a pot with the bamboo shoot.', 'Add water, ginger and chillies and simmer for forty minutes.', 'Season lightly and serve with rice.'] },
-      { name: 'Galho', local: 'Galho', kind: 'Snack', blurb: 'A one-pot khichdi of rice, greens and smoked meat.',
+      { name: 'Galho', local: 'Galho', kind: 'Breakfast', blurb: 'A one-pot khichdi of rice, greens and smoked meat.',
         ingredients: ['1 cup rice', '1/2 cup dal', '1 cup mustard greens', '100 g smoked pork', '1 tsp salt'],
         steps: ['Boil the rice and dal with water and salt.', 'Add the greens and smoked pork halfway through.', 'Cook until soft and porridge-like; eat hot.'] }
     ]
@@ -332,7 +332,7 @@ window.INDIA_STATES = [
       { name: 'Momo', local: 'मम', kind: 'Main', blurb: 'Steamed dumplings with a juicy cabbage and onion filling.',
         ingredients: ['2 cups flour', '2 cups cabbage, minced', '1 onion, minced', '1 tsp ginger', '1 tsp soy sauce'],
         steps: ['Knead a firm dough and rest it.', 'Mix the filling with ginger, soy and salt, squeezing out the water.', 'Fill and pleat the dumplings, steam twelve minutes, and serve with a chilli and tomato chutney.'] },
-      { name: 'Sel Roti', local: 'सेल रोटी', kind: 'Snack', blurb: 'A ring-shaped rice bread, crisp at the edge and soft in the middle.',
+      { name: 'Sel Roti', local: 'सेल रोटी', kind: 'Breakfast', blurb: 'A ring-shaped rice bread, crisp at the edge and soft in the middle.',
         ingredients: ['2 cups rice, soaked overnight', '1/2 cup sugar', '2 tbsp ghee', '1/2 tsp cardamom', 'Oil to fry'],
         steps: ['Grind the rice with a little water into a thick batter and mix in sugar and cardamom.', 'Pour in a slow circle into hot oil to form a ring.', 'Fry until golden and drain.'] }
     ]
@@ -344,7 +344,7 @@ window.INDIA_STATES = [
       { name: 'Hyderabadi Dum Biryani', local: 'حیدرآبادی بریانی', kind: 'Main', blurb: 'Raw marinated mutton and rice cooked together under a sealed lid.',
         ingredients: ['500 g mutton', '2 cups basmati rice', '1 cup curd', '3 onions, fried', 'Saffron in milk'],
         steps: ['Marinate the meat with curd, fried onion and spices for four hours.', 'Parboil the rice with whole spices and drain.', 'Layer rice over the meat, add saffron, seal with dough and cook on the lowest heat for forty minutes.'] },
-      { name: 'Sarva Pindi', local: 'సర్వా పిండి', kind: 'Snack', blurb: 'A thick rice flour pancake studded with peanuts and sesame.',
+      { name: 'Sarva Pindi', local: 'సర్వా పిండి', kind: 'Breakfast', blurb: 'A thick rice flour pancake studded with peanuts and sesame.',
         ingredients: ['2 cups rice flour', '1/4 cup peanuts', '1 tbsp sesame', '1 onion, chopped', '2 green chillies'],
         steps: ['Mix everything with water into a soft, spreadable dough.', 'Pat it into a thick disc in a hot oiled pan.', 'Cover and cook until the base is crisp, then flip briefly.'] }
     ]
@@ -380,7 +380,7 @@ window.INDIA_STATES = [
       { name: 'Sambar Sadam', local: 'சாம்பார் சாதம்', kind: 'Main', blurb: 'Rice cooked in sambar with vegetables and a fresh tempering.',
         ingredients: ['1 cup rice', '1/2 cup toor dal', '2 tbsp sambar powder', '1 cup drumstick and pumpkin', 'Tamarind, lime-sized'],
         steps: ['Cook the rice and dal together until soft.', 'Simmer the tamarind water with sambar powder and the vegetables until they are done.', 'Mix in the rice, add a tempering of mustard and curry leaf, and let it sit five minutes.'] },
-      { name: 'Medu Vada', local: 'மெது வடை', kind: 'Snack', blurb: 'Urad dal batter fried into savoury doughnuts.',
+      { name: 'Medu Vada', local: 'மெது வடை', kind: 'Breakfast', blurb: 'Urad dal batter fried into savoury doughnuts.',
         ingredients: ['1 cup urad dal, soaked', '2 green chillies', '1 tsp ginger', 'Curry leaves', 'Oil to fry'],
         steps: ['Grind the dal with chilli and ginger into a fluffy batter.', 'Shape rings with wet hands.', 'Fry until golden and crisp; eat with sambar and coconut chutney.'] }
     ]
