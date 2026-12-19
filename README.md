@@ -82,6 +82,10 @@ A Book and a Region picker sit under the box, the same two the week picker uses.
 hits to one book, or to one state or country, so a search for "dal" can be kept to the India book
 and the count says the hits are "under that filter".
 
+A picker on its own, with the box empty, lists every recipe under it, by page and then by name, so
+the page is never blank behind two set filters. Those rows leave out the "Matches …" line, because
+no word was typed to match.
+
 ## Pantry matcher
 
 `#/pantry` (also in the menu) asks what is in the kitchen and ranks all 480 book recipes by how

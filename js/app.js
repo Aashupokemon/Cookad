@@ -526,7 +526,9 @@
   /* ---------- servings ---------- */
 
   var FRACTIONS_IN = { '½': 0.5, '⅓': 1 / 3, '⅔': 2 / 3, '¼': 0.25, '¾': 0.75, '⅛': 0.125, '⅜': 0.375, '⅝': 0.625, '⅞': 0.875 };
-  var FRACTIONS_OUT = [[0, ''], [0.125, '⅛'], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾'], [0.875, '⅞']];
+  /* every eighth, because a recipe can ask for one: with ⅝ missing, 2⅝ was
+     drawn as the nearest fraction that was there, “2 ⅔” */
+  var FRACTIONS_OUT = [[0, ''], [0.125, '⅛'], [0.25, '¼'], [1 / 3, '⅓'], [0.375, '⅜'], [0.5, '½'], [5 / 8, '⅝'], [2 / 3, '⅔'], [0.75, '¾'], [0.875, '⅞']];
   var SERVE_MIN = 1;
   var SERVE_MAX = 12;
 
@@ -4229,15 +4231,30 @@
     return where.join(' and ');
   }
 
-  function searchRowHTML(result) {
+  /* quiet leaves out the “Matches …” line: with nothing typed there is no
+     word that matched, only the page the recipe sits on */
+  function searchRowHTML(result, quiet) {
     var entry = result.entry;
     return '<li class="search-row">' +
         '<div class="search-body">' +
           '<a class="search-name" href="' + bookRecipeHref(entry.bookKey, entry.page.id, entry.dish.slug) + '">' + esc(entry.dish.name) + '</a>' +
           '<p class="search-meta">' + esc(entry.pageName) + ' &middot; ' + esc(entry.group) + ' &middot; ' + esc(entry.dish.kind) + '</p>' +
-          '<p class="search-why">Matches ' + searchWhyText(result) + '</p>' +
+          (quiet ? '' : '<p class="search-why">Matches ' + searchWhyText(result) + '</p>') +
         '</div>' +
       '</li>';
+  }
+
+  /* the picker on its own: every recipe under it, by page and then by name.
+     The index is copied first, so the week picker keeps its own order. */
+  function searchFiltered() {
+    return searchIndexOnce()
+      .slice()
+      .filter(function (entry) { return searchKeep(entry); })
+      .sort(function (a, b) {
+        if (a.pageName !== b.pageName) return a.pageName < b.pageName ? -1 : 1;
+        return a.dish.name < b.dish.name ? -1 : 1;
+      })
+      .map(function (entry) { return { entry: entry, inName: false, inItems: false, inPage: true }; });
   }
 
   function paintSearch(query) {
@@ -4246,13 +4263,30 @@
     if (!list) return;
 
     var value = String(query || '').trim();
+    var filter = searchFilterValue();
+    var narrowed = !!(filter.book || filter.region);
 
+    /* nothing typed: the picker on its own still shows its recipes, so the
+       page is never an empty box under two set filters */
     if (!searchTokens(value).length) {
-      list.innerHTML = '';
+      if (!narrowed) {
+        list.innerHTML = '';
+        if (status) {
+          status.textContent = value
+            ? 'Type at least two letters of a dish, an ingredient or a page.'
+            : 'Type a dish, an ingredient or a state to start.';
+        }
+        return;
+      }
+
+      var under = searchFiltered();
+      var quiet = under.slice(0, SEARCH_SHOWN);
+      list.innerHTML = quiet.map(function (result) { return searchRowHTML(result, true); }).join('');
+
       if (status) {
-        status.textContent = value
-          ? 'Type at least two letters of a dish, an ingredient or a page.'
-          : 'Type a dish, an ingredient or a state to start.';
+        status.textContent = under.length > quiet.length
+          ? 'First ' + quiet.length + ' of ' + under.length + ' recipes under that filter.'
+          : under.length + (under.length === 1 ? ' recipe' : ' recipes') + ' under that filter.';
       }
       return;
     }
@@ -4262,8 +4296,7 @@
     list.innerHTML = shown.map(searchRowHTML).join('');
     if (!status) return;
 
-    var filter = searchFilterValue();
-    var tail = filter.book || filter.region ? ' under that filter' : '';
+    var tail = narrowed ? ' under that filter' : '';
 
     if (!results.length) {
       status.textContent = 'No recipe matches \u201c' + value + '\u201d' + tail + '.';
@@ -4669,6 +4702,8 @@
     module.exports = {
       weekQty: weekQty,
       weekUnitText: weekUnitText,
+      formatAmount: formatAmount,
+      scaleQty: scaleQty,
       weekMergeLine: weekMergeLine,
       weekShopping: weekShopping,
       weekFromHash: weekFromHash,

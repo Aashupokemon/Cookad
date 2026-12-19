@@ -78,6 +78,15 @@ if (!api || typeof api.weekMergeLine !== 'function') {
   process.exit(1);
 }
 
+/* ---------- an amount written back out ---------- */
+
+check('an eighth is written as an eighth', api.formatAmount(0.625), '⅝');
+check('a whole and five eighths stay two and five eighths', api.formatAmount(2.625), '2 ⅝');
+check('a whole and three eighths stay one and three eighths', api.formatAmount(1.375), '1 ⅜');
+check('a third is still a third', api.formatAmount(1 / 3), '⅓');
+check('a scaled 2⅝ keeps its five eighths', api.scaleQty('2 ⅝ cups', 1), '2 ⅝ cups');
+check('a scaled 2⅝ doubles to five and a quarter', api.scaleQty('2 ⅝ cups', 2), '5 ¼ cups');
+
 /* ---------- an amount as a number and a unit ---------- */
 
 check('weekQty reads a fraction', api.weekQty('1 ½ cup'), { value: 1.5, unit: 'cup' });
