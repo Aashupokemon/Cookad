@@ -8,7 +8,7 @@ window.INDIA_STATES = [
       { name: 'Rogan Josh', local: 'روغان جوش', kind: 'Main', blurb: 'Lamb braised in Kashmiri chilli and fennel — red, not hot.',
         ingredients: ['600 g lamb shoulder, on the bone', '3 tbsp Kashmiri chilli powder', '1 tsp fennel powder', '1/2 cup curd', '4 tbsp mustard oil'],
         steps: ['Brown the lamb hard in mustard oil, then lift it out.', 'Cook the chilli and fennel in the same oil for a minute, add curd slowly and stir so it does not split.', 'Return the lamb with a cup of water and simmer covered for an hour, until the oil floats.'] },
-      { name: 'Harissa', local: 'ہریسا', kind: 'Snack', blurb: 'A winter breakfast of rice and mutton cooked to a soft, spoonable mass.',
+      { name: 'Harissa', local: 'ہریسا', kind: 'Breakfast', blurb: 'A winter breakfast of rice and mutton cooked to a soft, spoonable mass.',
         ingredients: ['300 g mutton', '1 cup short-grain rice', '1 tsp garam masala', '2 tbsp ghee', 'Salt'],
         steps: ['Boil the mutton with salt until tender, keeping the stock.', 'Add the rice and cook until it collapses into the meat.', 'Mash with a spoon, finish with ghee and garam masala, and eat hot with a piece of bread.'] }
     ]
@@ -20,7 +20,7 @@ window.INDIA_STATES = [
       { name: 'Skyu', local: 'སྐྱུ', kind: 'Main', blurb: 'Hand-rolled pasta coins simmered with root vegetables in a thin bone broth.',
         ingredients: ['1 cup whole wheat flour', '1 potato, cubed', '1 carrot, cubed', '1 handful spinach', '2 tbsp butter'],
         steps: ['Knead the flour with water and salt into a stiff dough, then roll into coins the size of a thumb.', 'Boil the vegetables in salted water until half done.', 'Drop the skyu in and simmer until they float and thicken the broth; finish with butter.'] },
-      { name: 'Khambir', local: 'ཁམ་བིར', kind: 'Snack', blurb: 'A thick sourdough flatbread baked on a dry pan, served with apricot jam or butter.',
+      { name: 'Khambir', local: 'ཁམ་བིར', kind: 'Breakfast', blurb: 'A thick sourdough flatbread baked on a dry pan, served with apricot jam or butter.',
         ingredients: ['2 cups flour', '1/2 cup curd', '1 tsp yeast', '1/2 tsp salt', 'Butter'],
         steps: ['Mix everything into a soft dough and leave it overnight to sour.', 'Shape into thick rounds and prick them with a fork.', 'Bake on a dry pan on both sides until spotted, then butter while hot.'] }
     ]
@@ -32,7 +32,7 @@ window.INDIA_STATES = [
       { name: 'Chha Gosht', local: 'छा गोश्त', kind: 'Main', blurb: 'Mutton cooked in curd and mountain spices, the gravy sharp with pepper.',
         ingredients: ['600 g mutton', '1 cup curd', '2 onions, sliced', '1 tbsp coriander powder', '2 tbsp ghee'],
         steps: ['Fry the onions in ghee until deep gold.', 'Add the mutton and brown it, then lower the heat and add curd a spoon at a time.', 'Add the spices and a cup of water, cover and simmer for an hour until the meat gives.'] },
-      { name: 'Siddu', local: 'सिड्डू', kind: 'Snack', blurb: 'A stuffed steamed bread, usually with walnut or poppy paste inside.',
+      { name: 'Siddu', local: 'सिड्डू', kind: 'Breakfast', blurb: 'A stuffed steamed bread, usually with walnut or poppy paste inside.',
         ingredients: ['2 cups flour', '1 tsp yeast', '1/2 cup walnuts, crushed', '1 tbsp ghee', 'Salt'],
         steps: ['Make a soft yeasted dough and leave it to rise for an hour.', 'Roll into thick discs, spoon walnut and ghee into the middle, seal, and steam for twenty minutes.', 'Serve hot with ghee poured over.'] }
     ]

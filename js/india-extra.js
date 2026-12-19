@@ -60,7 +60,7 @@ window.INDIA_EXTRA = {
     { name: 'Madra', kind: 'Main', blurb: 'Chickpeas cooked in curd with whole spices and a lot of ghee.',
       ingredients: ['2 cups chickpeas, soaked', '2 cups curd', '1 tsp turmeric', '4 cloves', '3 tbsp ghee'],
       steps: ['Boil the chickpeas until soft and save a little liquid.', 'Fry the whole spices in ghee, then add the chickpeas.', 'Turn the heat low, add the curd and simmer until it thickens.'] },
-    { name: 'Babru', kind: 'Snack', blurb: 'A flatbread stuffed with a spiced black-eyed pea paste.',
+    { name: 'Babru', kind: 'Breakfast', blurb: 'A flatbread stuffed with a spiced black-eyed pea paste.',
       ingredients: ['2 cups flour', '1 cup black-eyed peas, soaked', '1 tsp cumin', '1 tsp coriander powder', 'Mustard oil'],
       steps: ['Cook the peas with spices and mash them into a dry stuffing.', 'Roll dough, fill and flatten into thick discs.', 'Fry in a little oil until both sides spot and crackle.'] },
     { name: 'Tudkiya Bhath', kind: 'Main', blurb: 'Rice cooked with lentils, potato and a warm spice mix.',

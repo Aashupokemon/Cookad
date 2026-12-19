@@ -118,6 +118,44 @@ check('an amountless line is not added up',
 check('one dinner keeps its own line',
   api.weekMergeLine([{ q: '600 g', i: 'potatoes' }]), '600 g potatoes');
 
+/* ---------- what can be planned, and in what order ---------- */
+
+const kinds = {};
+api.eachBookDish((dish) => { if (!kinds[dish.kind]) kinds[dish.kind] = dish; });
+
+check('a breakfast can be planned', api.weekDinner(kinds.Breakfast), true);
+check('a dinner can be planned', api.weekDinner(kinds.Main), true);
+check('a snack cannot be planned', api.weekDinner(kinds.Snack), false);
+check('a sweet cannot be planned', api.weekDinner(kinds.Sweet), false);
+check('a drink cannot be planned', api.weekDinner(kinds.Drink), false);
+
+/* four breakfasts were labelled Snack in the data: they are Breakfast now,
+   so the picker plans them after the dinners */
+const named = ['Harissa', 'Khambir', 'Siddu', 'Babru'];
+const byName = {};
+api.eachBookDish((dish) => { if (named.indexOf(dish.name) > -1) byName[dish.name] = dish; });
+check('the snack-labelled breakfasts are plan-able as breakfasts',
+  named.filter((name) => byName[name] && byName[name].kind === 'Breakfast' && api.weekDinner(byName[name])),
+  named);
+
+const planable = [];
+api.eachBookDish((dish, page, bookKey) => {
+  if (api.weekDinner(dish)) planable.push({ dish, page, bookKey });
+});
+const ordered = api.weekDinnerFirst(planable);
+const firstBreakfast = ordered.findIndex((entry) => entry.dish.kind === 'Breakfast');
+check('no breakfast sits above a dinner in the real books',
+  firstBreakfast > 0 && ordered.slice(firstBreakfast).every((entry) => entry.dish.kind === 'Breakfast'), true);
+
+check('dinners come before breakfasts and keep their order',
+  api.weekDinnerFirst([
+    { dish: { name: 'first breakfast', kind: 'Breakfast' } },
+    { dish: { name: 'first dinner', kind: 'Main' } },
+    { dish: { name: 'second breakfast', kind: 'Breakfast' } },
+    { dish: { name: 'second dinner', kind: 'Curry' } }
+  ]).map((entry) => entry.dish.name),
+  ['first dinner', 'second dinner', 'first breakfast', 'second breakfast']);
+
 /* ---------- the plan as a list ---------- */
 
 const dinners = [];

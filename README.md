@@ -100,9 +100,9 @@ chillies` needs both words). Rows show the count kept, the ingredients still mis
 "Ready to cook" badge at zero; each name links to its recipe page. Nothing is authored for the
 matcher beyond the page itself.
 
-Every row also has a "Plan this dinner" button, which puts that dinner in the week plan in one
+Every row also has a "Plan this dish" button, which puts that dish in the week plan in one
 press and then reads "In the week plan". The ranking and the plan are one Sunday job, so the button
-hands the dinner on instead of the reader writing its name down.
+hands the dish on instead of the reader writing its name down.
 
 ### The shopping list
 
@@ -153,11 +153,17 @@ unit they are added up ("2 cups" and "1 cup" become "3 cups"), and when they do 
 are shown so the list never guesses. Each line keeps its order links, and one button puts the
 whole list on the pantry shopping list.
 
+The picker lists dinners first and breakfasts after them, so a breakfast can be planned without
+changing the dinner-first order. Snacks, sweets and drinks stay out. Harissa, Khambir, Siddu and
+Babru were labelled Snack in the data and are Breakfast now, so the picker plans them too. Each
+list keeps its own order inside the two groups: the books when browsing, the search ranks when
+searching.
+
 A Book and a Region picker narrow the list to one book, or to one state or country, and one button
-plans every dinner the filter shows, so an Awadhi or a Goan week is two presses. A second card, "From
-your pantry", offers the five dinners the pantry gets closest to, ranked by the same matcher as
-`#/pantry`. The stepper in the plan head sets one size for every dinner at once, and the plan is
-capped at seven dinners, the length of a week.
+plans every dish the filter shows, so an Awadhi or a Goan week is two presses. A second card, "From
+your pantry", offers the five dishes the pantry gets closest to, ranked by the same matcher as
+`#/pantry`, with dinners first. The stepper in the plan head sets one size for every dish at once, and the plan is
+capped at seven dishes, the length of a week.
 
 A clear or a big add leaves an Undo link beside it, because the week list and the shop list can be
 long enough that a wrong press costs real work. The undo keeps the list as it was before that press
@@ -269,7 +275,9 @@ every push so a half-finished recipe fails the build instead of the page.
 `node scripts/test-week.js` checks the week plan's rules without a browser: it loads `js/app.js`
 with a small stub, which stops before it renders anything and hands the week functions over. It
 checks that fractions and weights read as written, that two dinners needing the same thing share
-one row and are added up only when their units match, and that a shared link keeps seven dinners,
+one row and are added up only when their units match, that a shared link keeps seven dinners,
+and that a breakfast is plan-able and listed after the dinners, while snacks, sweets and drinks
+stay out.
 drops repeats and skips an unknown recipe. The same workflow runs it, so a wrong total fails the
 build.
 

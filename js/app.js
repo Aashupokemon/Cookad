@@ -3242,7 +3242,7 @@
         if (planStatus) {
           planStatus.innerHTML = (put
             ? 'Added to the week plan. '
-            : 'That dinner is already in the week plan. ') +
+            : 'That dish is already in the week plan. ') +
             '<a class="inline-link" href="#/week">See the week plan</a>';
         }
 
@@ -3448,12 +3448,28 @@
     saveWeek();
   }
 
-  /* snacks, sweets, drinks and breakfasts are not a dinner to plan */
+  /* snacks, sweets and drinks are not a meal to plan; a breakfast is */
   function weekDinner(dish) {
-    return ['Snack', 'Sweet', 'Drink', 'Breakfast'].indexOf(dish.kind) < 0;
+    return ['Snack', 'Sweet', 'Drink'].indexOf(dish.kind) < 0;
   }
 
-  /* the pantry ranks dinners but cannot pass one on; this button does */
+  function weekBreakfast(dish) {
+    return dish.kind === 'Breakfast';
+  }
+
+  /* dinners first, breakfasts after them. The order inside each group stays
+     as it came, so the books, the pages and the search ranks are kept. */
+  function weekDinnerFirst(entries) {
+    return entries
+      .map(function (entry, index) { return { entry: entry, index: index }; })
+      .sort(function (a, b) {
+        var meal = (weekBreakfast(a.entry.dish) ? 1 : 0) - (weekBreakfast(b.entry.dish) ? 1 : 0);
+        return meal || a.index - b.index;
+      })
+      .map(function (row) { return row.entry; });
+  }
+
+  /* the pantry ranks dishes but cannot pass one on; this button does */
   function weekPlanButtonHTML(row) {
     if (!weekDinner(row.dish)) return '';
 
@@ -3468,7 +3484,7 @@
           ? name + ' is in the week plan'
           : 'Add ' + name + ' to the week plan') + '"' +
         (inPlan ? ' disabled' : '') + '>' +
-        (inPlan ? 'In the week plan' : 'Plan this dinner') +
+        (inPlan ? 'In the week plan' : 'Plan this dish') +
       '</button>';
   }
 
@@ -3627,7 +3643,8 @@
     return { book: book ? book.value : '', region: region ? region.value : '' };
   }
 
-  /* both books, narrowed by the book and the region, dinners only */
+  /* both books, narrowed by the book and the region, dinners first and
+     breakfasts after them */
   function weekPickEntries(query) {
     var filter = weekFilterValue();
     function keep(entry) {
@@ -3638,8 +3655,10 @@
     }
 
     var value = String(query || '').trim();
-    if (value) return searchBooks(value).map(function (result) { return result.entry; }).filter(keep);
-    return searchIndexOnce().filter(keep);
+    if (value) {
+      return weekDinnerFirst(searchBooks(value).map(function (result) { return result.entry; }).filter(keep));
+    }
+    return weekDinnerFirst(searchIndexOnce().filter(keep));
   }
 
   function paintWeekPicks(query) {
@@ -3653,20 +3672,20 @@
 
     list.innerHTML = picks.length
       ? picks.map(weekPickRowHTML).join('')
-      : '<li class="shop-empty">No dinner recipe matches that. Try another word, or another region.</li>';
+      : '<li class="shop-empty">No recipe matches that. Try another word, or another region.</li>';
 
     if (note) {
       var filter = weekFilterValue();
       if (value) {
         note.textContent = all.length
-          ? all.length + (all.length === 1 ? ' dinner recipe matches' : ' dinner recipes match') + ' \u201c' + value + '\u201d.'
+          ? all.length + (all.length === 1 ? ' recipe matches' : ' recipes match') + ' \u201c' + value + '\u201d.'
           : '';
       } else if (filter.book || filter.region) {
         note.textContent = all.length
-          ? all.length + (all.length === 1 ? ' dinner' : ' dinners') + ' under that filter.'
-          : 'No dinner under that filter. Try another region.';
+          ? all.length + (all.length === 1 ? ' recipe' : ' recipes') + ' under that filter.'
+          : 'No recipe under that filter. Try another region.';
       } else {
-        note.textContent = 'A few dinners to start with. Type a dish, or pick a region.';
+        note.textContent = 'Dinners first, then breakfasts. Type a dish, or pick a region.';
       }
     }
 
@@ -3680,7 +3699,7 @@
       var count = Math.min(fresh.length, room);
       addAll.hidden = !count;
       addAll.disabled = !count;
-      addAll.textContent = count === 1 ? 'Add this dinner' : 'Add these ' + count + ' dinners';
+      addAll.textContent = count === 1 ? 'Add this dish' : 'Add these ' + count + ' dishes';
     }
   }
 
@@ -3716,7 +3735,7 @@
     var items = loadWeek();
     list.innerHTML = items.length
       ? items.map(weekRowHTML).join('')
-      : '<li class="shop-empty">No dinner in the week yet. Add one above.</li>';
+      : '<li class="shop-empty">Nothing in the week yet. Add a dish above.</li>';
 
     var clear = document.getElementById('weekClear');
     if (clear) clear.hidden = !items.length;
@@ -3728,15 +3747,15 @@
       restore.hidden = !last.length;
       if (last.length) {
         restore.textContent = last.length === 1
-          ? 'Use last week\u2019s dinner'
-          : 'Use last week\u2019s ' + last.length + ' dinners';
+          ? 'Use last week\u2019s dish'
+          : 'Use last week\u2019s ' + last.length + ' dishes';
       }
     }
 
     var count = document.getElementById('weekCount');
     if (count) {
       count.textContent = items.length
-        ? items.length + (items.length === 1 ? ' dinner' : ' dinners') + ' planned'
+        ? items.length + (items.length === 1 ? ' dish' : ' dishes') + ' planned'
         : '';
     }
 
@@ -3762,7 +3781,7 @@
     if (!items.length) {
       return '<li class="shop-empty">' + (planned
         ? 'Every ingredient for the week is in your pantry, so there is nothing to buy.'
-        : 'Add a dinner to the week and its shopping goes here.') + '</li>';
+        : 'Add a dish to the week and its shopping goes here.') + '</li>';
     }
 
     return items.map(function (item) {
@@ -3838,23 +3857,23 @@
     saveWeek();
   }
 
-  /* the dinners the pantry already gets closest to */
+  /* the dishes the pantry already gets closest to, dinners first */
   function paintWeekPantry() {
     var list = document.getElementById('weekPantry');
     var note = document.getElementById('weekPantryNote');
     if (!list) return;
 
     var ticking = pantryEntries().length > 0;
-    var rows = rankByPantry().filter(function (row) { return weekDinner(row.dish); });
+    var rows = weekDinnerFirst(rankByPantry().filter(function (row) { return weekDinner(row.dish); }));
     var shown = rows.slice(0, 5);
 
     list.innerHTML = shown.map(weekPickRowHTML).join('') ||
-      '<li class="shop-empty">No dinner recipe to suggest.</li>';
+      '<li class="shop-empty">No recipe to suggest.</li>';
 
     if (note) {
       note.textContent = ticking
-        ? 'The dinners your pantry gets closest to. Fewest missing ingredients first.'
-        : 'Nothing ticked in the pantry yet, so these are the shortest dinners in the books. Tick your staples on the pantry page to change the order.';
+        ? 'The dishes your pantry gets closest to. Fewest missing ingredients first.'
+        : 'Nothing ticked in the pantry yet, so these are the shortest dishes in the books. Tick your staples on the pantry page to change the order.';
     }
   }
 
@@ -3865,14 +3884,14 @@
         '<header class="page-head">' +
           '<p class="eyebrow">The week plan</p>' +
           '<h1>Shop once for the week\u2019s dinners</h1>' +
-          '<p class="page-lede">Pick a few dinners and the servings you want for each. Every missing ingredient goes into one list, so Sunday\u2019s shop covers the week.</p>' +
+          '<p class="page-lede">Pick a few dinners, or a breakfast, and the servings you want for each. Dinners come first in the list. Every missing ingredient goes into one list, so Sunday\u2019s shop covers the week.</p>' +
         '</header>' +
         '<div class="week">' +
           '<div class="week-main">' +
             '<section class="week-card" aria-labelledby="weekPickTitle">' +
-              '<h2 class="block-title" id="weekPickTitle">Pick a dinner</h2>' +
+              '<h2 class="block-title" id="weekPickTitle">Pick a dish</h2>' +
               '<form class="search-bar week-search" id="weekForm" role="search">' +
-                '<input class="field-input" id="weekInput" type="search" autocomplete="off" aria-label="Search dinner recipes" placeholder="onigiri, dal, paneer">' +
+                '<input class="field-input" id="weekInput" type="search" autocomplete="off" aria-label="Search dinner and breakfast recipes" placeholder="onigiri, dal, paneer">' +
                 '<button class="btn btn--small btn--primary" type="submit">Search</button>' +
               '</form>' +
               '<div class="week-filters">' +
@@ -3904,11 +3923,11 @@
               '<div class="week-plan-head">' +
                 '<h2 class="block-title" id="weekPlanTitle">Your week</h2>' +
                 '<span class="pantry-shop-count" id="weekCount"></span>' +
-                '<div class="servings week-all" role="group" aria-label="Servings for every dinner">' +
-                  '<span class="servings-label">All dinners serve</span>' +
-                  '<button class="servings-btn" type="button" data-week-all="-1" aria-label="One fewer serving for every dinner">&minus;</button>' +
+                '<div class="servings week-all" role="group" aria-label="Servings for every dish">' +
+                  '<span class="servings-label">All dishes serve</span>' +
+                  '<button class="servings-btn" type="button" data-week-all="-1" aria-label="One fewer serving for every dish">&minus;</button>' +
                   '<output class="servings-value" id="weekAllServes"></output>' +
-                  '<button class="servings-btn" type="button" data-week-all="1" aria-label="One more serving for every dinner">+</button>' +
+                  '<button class="servings-btn" type="button" data-week-all="1" aria-label="One more serving for every dish">+</button>' +
                 '</div>' +
                 '<button class="link" type="button" id="weekClear">Clear the plan</button>' +
                 '<button class="btn btn--small btn--ghost" type="button" id="weekPrint">Print this plan</button>' +
@@ -3966,9 +3985,9 @@
       var status = document.getElementById('weekStatus');
       if (status) {
         status.textContent = added
-          ? added + (added === 1 ? ' dinner' : ' dinners') + ' added.' +
+          ? added + (added === 1 ? ' dish' : ' dishes') + ' added.' +
             (loadWeek().length >= WEEK_ROOM ? ' A week holds seven.' : '')
-          : 'The week is full at seven dinners. Remove one to add another.';
+          : 'The week is full at seven dishes. Remove one to add another.';
         status.focus();
       }
     });
@@ -3988,7 +4007,7 @@
       paintWeekShop();
 
       var status = document.getElementById('weekStatus');
-      if (status) status.textContent = 'Every dinner now serves ' + next + '.';
+      if (status) status.textContent = 'Every dish now serves ' + next + '.';
 
       var again = document.querySelector('[data-week-all="' + button.getAttribute('data-week-all') + '"]');
       if (again && !again.disabled) again.focus();
@@ -4000,7 +4019,7 @@
       paintWeekPicks(input.value);
     });
 
-    /* both lists add a dinner the same way */
+    /* both lists add a dish the same way */
     function onWeekPickClick(event) {
       var button = event.target.closest('[data-week-add]');
       if (!button) return;
@@ -4011,7 +4030,7 @@
 
       if (weekAdd(bookKey, pageId, slug)) {
         var status = document.getElementById('weekStatus');
-        if (status) status.textContent = 'Dinner added to the week.';
+        if (status) status.textContent = 'Dish added to the week.';
       }
 
       paintWeekPicks(input.value);
@@ -4054,7 +4073,7 @@
         paintWeekShop();
 
         var status = document.getElementById('weekStatus');
-        if (status) status.textContent = 'Dinner removed from the week.';
+        if (status) status.textContent = 'Dish removed from the week.';
 
         var putBack = document.querySelector('[data-week-add="' + item.bookKey + '"][data-week-page="' + item.page + '"][data-week-slug="' + item.slug + '"]');
         if (putBack) putBack.focus();
@@ -4095,7 +4114,7 @@
       var status = document.getElementById('weekStatus');
       if (status) {
         status.textContent = count
-          ? (count === 1 ? 'Last week\u2019s dinner is' : 'Last week\u2019s ' + count + ' dinners are') + ' back in the plan.'
+          ? (count === 1 ? 'Last week\u2019s dish is' : 'Last week\u2019s ' + count + ' dishes are') + ' back in the plan.'
           : 'There is no earlier plan to bring back.';
         status.focus();
       }
@@ -4710,7 +4729,8 @@
       loadWeek: loadWeek,
       setWeek: function (list) { weekPlan = list; saveWeek(); },
       eachBookDish: eachBookDish,
-      weekDinner: weekDinner
+      weekDinner: weekDinner,
+      weekDinnerFirst: weekDinnerFirst
     };
     return;
   }
