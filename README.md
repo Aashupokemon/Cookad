@@ -150,8 +150,9 @@ The plan is saved in `localStorage` under `cookad.week.v1` as book recipe refere
 count, so nothing is authored twice. A dinner added from a recipe where a size was already picked
 starts at that size. Two dinners that need the same item share one line; when their amounts share a
 unit they are added up ("2 cups" and "1 cup" become "3 cups"), and when they do not, both amounts
-are shown so the list never guesses. Each line keeps its order links, and one button puts the
-whole list on the pantry shopping list.
+are shown so the list never guesses. Water and “to serve” lines stay off the list, because they are
+not things to buy (rose water and tamarind water still go on it). Each line keeps its order links,
+and one button puts the whole list on the pantry shopping list.
 
 The picker lists dinners first and breakfasts after them, so a breakfast can be planned without
 changing the dinner-first order. Snacks, sweets and drinks stay out. Sixteen dishes that were
@@ -276,7 +277,8 @@ every push so a half-finished recipe fails the build instead of the page.
 `node scripts/test-week.js` checks the week plan's rules without a browser: it loads `js/app.js`
 with a small stub, which stops before it renders anything and hands the week functions over. It
 checks that fractions and weights read as written, that two dinners needing the same thing share
-one row and are added up only when their units match, that a shared link keeps seven dinners,
+one row and are added up only when their units match, that water and “to serve” lines stay off it,
+that a shared link keeps seven dinners,
 and that a breakfast is plan-able and listed after the dinners, while snacks, sweets and drinks
 stay out.
 drops repeats and skips an unknown recipe. The same workflow runs it, so a wrong total fails the

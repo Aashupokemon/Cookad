@@ -3497,8 +3497,18 @@
     return ' &middot; ' + Math.max(1, Math.round(seconds / 60)) + ' min of timers';
   }
 
-  /* every ingredient of the plan that the pantry does not cover, with the
-     amount for that dinner's chosen servings */
+  /* water and a “to serve” line are not things to buy, so the week list and
+     its count leave them out. Tamarind water and rose water are still bought. */
+  function weekNotBought(part) {
+    var item = pantryNormalise(part.i);
+    if (/^(?:(?:warm|hot|cold|chilled|boiling|rice)\s+)*water$/.test(item)) return true;
+    var amount = String(part.q || '').trim().toLowerCase();
+    if (amount === 'to serve' || amount.indexOf('to serve ') === 0) return true;
+    return /^to serve\b/.test(item);
+  }
+
+  /* every ingredient of the plan that the pantry does not cover and that is
+     a thing to buy, with the amount for that dish's chosen servings */
   function weekMissingParts() {
     var entries = pantryEntries();
     var parts = [];
@@ -3508,6 +3518,7 @@
       if (!ref) return;
       var factor = item.serves / ref.dish.serves;
       ref.dish.ingredients.forEach(function (part) {
+        if (weekNotBought(part)) return;
         var tokens = pantryTokens(part.i);
         if (entries.some(function (entry) { return pantryCovers(entry, tokens); })) return;
         parts.push({
@@ -4721,6 +4732,7 @@
     module.exports = {
       weekQty: weekQty,
       weekUnitText: weekUnitText,
+      weekNotBought: weekNotBought,
       formatAmount: formatAmount,
       scaleQty: scaleQty,
       weekMergeLine: weekMergeLine,

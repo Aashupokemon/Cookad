@@ -215,6 +215,34 @@ if (shared) {
   problems.push('no two dinners in the books share an ingredient in the same unit, so the adding up cannot be checked');
 }
 
+/* ---------- what the week list leaves off ---------- */
+
+check('plain water is not a thing to buy', api.weekNotBought({ q: '', i: 'Water' }), true);
+check('warm water is not a thing to buy', api.weekNotBought({ q: '', i: 'Warm water' }), true);
+check('a measured water line is not a thing to buy', api.weekNotBought({ q: '250 ml', i: 'warm water' }), true);
+check('hot water is not a thing to buy', api.weekNotBought({ q: '', i: 'Hot water' }), true);
+check('rice water is not a thing to buy', api.weekNotBought({ q: '1 cup', i: 'rice water' }), true);
+check('rose water is still bought', api.weekNotBought({ q: '1 tbsp', i: 'rose water' }), false);
+check('tamarind water is still bought', api.weekNotBought({ q: '1/2 cup', i: 'tamarind water' }), false);
+check('a to serve amount is left off', api.weekNotBought({ q: 'to serve', i: 'steamed rice' }), true);
+check('a to serve item is left off', api.weekNotBought({ q: '', i: 'to serve' }), true);
+check('a dish item is kept', api.weekNotBought({ q: '2', i: 'eggs' }), false);
+
+let waterDish = null;
+api.eachBookDish((dish, page, bookKey) => {
+  if (!waterDish && dish.name === 'Zan') waterDish = { dish, page, bookKey };
+});
+if (waterDish) {
+  api.setWeek([keep(waterDish)]);
+  const zanLines = api.weekShopping();
+  const zanKept = waterDish.dish.ingredients.filter((part) => !api.weekNotBought(part));
+  check('a planned dish with water lists only its other items', zanLines.length, zanKept.length);
+  check('no water line reaches the week list',
+    zanLines.every((item) => !/water/i.test(item.line)), true);
+} else {
+  problems.push('the dish Zan is not in the books, so the water rule cannot be checked on real data');
+}
+
 /* ---------- a shared link ---------- */
 
 const link = (row) => row.bookKey + '~' + row.page.id + '~' + row.dish.slug + '~' + row.dish.serves;
